@@ -1,0 +1,36 @@
+/* 合同：A4 纸。屏幕上 ContractSheets 按宽度缩放预览；打印时只输出 4 页纸。 */
+.paper-wrap { position: relative; width: 100%; overflow: hidden; margin-bottom: 12px; border-radius: 4px; box-shadow: 0 2px 12px rgb(0 0 0 / 10%); }
+.paper {
+  position: absolute; top: 0; left: 0;
+  display: flex; flex-direction: column;
+  width: 794px; height: 1123px; padding: 52px 56px 40px;
+  transform-origin: 0 0; background: #fff; color: #000;
+  font: 13px/1.6 Helvetica, Arial, 'DejaVu Sans', sans-serif;
+}
+.paper h3 { margin: 0; font-size: 26px; font-weight: 700; letter-spacing: .3px; }
+.paper h4 { margin: 12px 0 4px; font-size: 15px; font-weight: 700; }
+.paper p { margin: 0 0 4px; }
+.paper .subt { margin: 2px 0 0; }
+.paper .small { font-size: 12px; }
+.paper .rule { margin: 10px 0 14px; border-top: 1.5px solid #000; }
+
+.fl { display: inline-block; min-width: 6em; padding: 0 4px; border-bottom: 1px solid #000; line-height: 1.25; color: #0040b0; }
+.fl.s { min-width: 3.5em; }
+.fl.l { min-width: 16em; }
+.fl.xl { min-width: 24em; }
+.fl.blank { min-width: 9em; color: transparent; }
+.fl.s.blank { min-width: 3.5em; }
+.fl.l.blank { min-width: 16em; }
+
+.foot { margin-top: auto; padding-top: 8px; border-top: 1px solid #000; font-size: 11px; line-height: 1.7; }
+.foot span { margin-left: 90px; }
+
+@page { size: A4; margin: 0; }
+@media print {
+  body * { visibility: hidden; }
+  #sheets, #sheets * { visibility: visible; }
+  #sheets { position: absolute; top: 0; left: 0; }
+  .paper-wrap { width: 210mm !important; height: 297mm !important; margin: 0; border-radius: 0; box-shadow: none; break-after: page; }
+  .paper { width: 210mm; height: 297mm; transform: none !important; }
+  .fl { color: #000; }
+}
