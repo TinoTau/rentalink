@@ -68,7 +68,7 @@ public sealed class DocumentIntake(RentalinkDbContext db, AppFileStore files, Do
             }
             catch (VisionModelException exception)
             {
-                document.Error = Text.L($"AI 没有读出来：{exception.Message} 请手动填写。", $"The AI couldn't read it: {exception.Message} Please fill it in by hand.");
+                document.Error = Text.Both(() => Text.L($"AI 没有读出来：{exception.Message} 请手动填写。", $"The AI couldn't read it: {exception.Message} Please fill it in by hand."));
             }
         }
 

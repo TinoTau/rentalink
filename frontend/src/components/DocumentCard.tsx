@@ -18,7 +18,7 @@ export function DocumentCard({
   carId?: string
   onChanged: () => void
 }) {
-  const { t } = useLang()
+  const { t, lang } = useLang()
   const [doc, setDoc] = useState(document)
   const [fields, setFields] = useState<Record<string, string>>(() => toForm(document))
   const [busy, setBusy] = useState('')
@@ -71,7 +71,7 @@ export function DocumentCard({
 
       {doc && !editing && (
         <dl className="specs">
-          {kind.fields.filter((f) => doc.fields[f.key]).map((f) => <div key={f.key}><dt>{f.label}</dt><dd className="pre">{show(f.type, doc.fields[f.key], t)}</dd></div>)}
+          {kind.fields.filter((f) => doc.fields[f.key] && !otherLanguage(kind, f.key, lang)).map((f) => <div key={f.key}><dt>{f.label}</dt><dd className="pre">{show(f.type, doc.fields[f.key], t)}</dd></div>)}
         </dl>
       )}
 
@@ -131,4 +131,13 @@ function toForm(doc: CarDocument | undefined): Record<string, string> {
 function show(type: string, value: string | undefined, t: T) {
   if (type === 'bool') return value === 'true' ? t('是', 'Yes') : t('否', 'No')
   return value
+}
+
+/**
+ * 保单这类资料有中英两栏（coverType / coverTypeEn）。只看不改时只显示当前语言那一栏；
+ * 点「修改」时两栏都显示，车主可以两种语言都核对。
+ */
+function otherLanguage(kind: DocumentKind, key: string, lang: 'zh' | 'en'): boolean {
+  const keys = new Set(kind.fields.map((f) => f.key))
+  return lang === 'en' ? keys.has(key + 'En') : key.endsWith('En') && keys.has(key.slice(0, -2))
 }

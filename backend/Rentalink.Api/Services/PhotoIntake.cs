@@ -76,7 +76,7 @@ public sealed class PhotoIntake(RentalinkDbContext db, AppFileStore files, Photo
             catch (VisionModelException exception)
             {
                 // 检查没做成不影响保存，照片照样留着；把原因告诉拍照的人。
-                photo.Reason = Text.L($"AI 检查没有完成：{exception.Message}", $"The AI check didn't finish: {exception.Message}");
+                photo.Reason = Text.Both(() => Text.L($"AI 检查没有完成：{exception.Message}", $"The AI check didn't finish: {exception.Message}"));
             }
         }
 

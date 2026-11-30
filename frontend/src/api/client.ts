@@ -1,7 +1,15 @@
 import { currentLang } from '../i18n'
 
+/**
+ * 接口地址带上当前语言（?culture=en）。只靠 Accept-Language 请求头时，手机浏览器可能把
+ * 切换语言前的中文结果当缓存直接用；地址不同，中英文结果就不会混用。
+ */
+export function withLang(url: string): string {
+  return url + (url.includes('?') ? '&' : '?') + 'culture=' + currentLang()
+}
+
 async function request<T>(url: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(url, {
+  const response = await fetch(withLang(url), {
     ...init,
     credentials: 'include',
     headers: {
@@ -33,7 +41,7 @@ function readProblem(text: string) {
 }
 
 async function requestForm<T>(url: string, body: FormData, method = 'POST'): Promise<T> {
-  const response = await fetch(url, { method, body, credentials: 'include', headers: { 'Accept-Language': currentLang() } })
+  const response = await fetch(withLang(url), { method, body, credentials: 'include', headers: { 'Accept-Language': currentLang() } })
   if (!response.ok) {
     const text = await response.text()
     throw new Error(readProblem(text) || `${response.status} ${response.statusText}`)
@@ -70,7 +78,7 @@ export const api = {
 export function uploadWithProgress<T>(url: string, file: File, onProgress: (ratio: number) => void): Promise<T> {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest()
-    xhr.open('POST', url)
+    xhr.open('POST', withLang(url))
     xhr.withCredentials = true
     xhr.setRequestHeader('Accept-Language', currentLang())
     xhr.upload.onprogress = (e) => e.lengthComputable && onProgress(e.loaded / e.total)

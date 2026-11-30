@@ -9,7 +9,7 @@ using Rentalink.Api.Services;
 namespace Rentalink.Api.Services.Recognition;
 
 /// <summary>Problem：给车主看的说明（没读出、读得不确定的项，或拍的不是这份资料）；都读清楚了为 null。</summary>
-public sealed record DocumentReading(Dictionary<string, string?> Fields, string? Problem);
+public sealed record DocumentReading(Dictionary<string, string?> Fields, LocalText? Problem);
 
 /// <summary>
 /// 登记资料识别：一张照片或一份 PDF → 这种资料的字段。
@@ -85,7 +85,7 @@ public sealed class DocumentReader(IVisionModel model)
             c => reply.Input.TryGetProperty(c.Key, out var v) ? AsText(v) : null);
         Derive(kind, clues, fields, unsure!);
         var problem = reply.Input.TryGetProperty("problem", out var p) ? AsText(p) : null;
-        return new DocumentReading(fields, Explain(kind, fields, unsure!, problem));
+        return new DocumentReading(fields, Text.Both(() => Explain(kind, fields, unsure!, problem)));
     }
 
     /// <summary>

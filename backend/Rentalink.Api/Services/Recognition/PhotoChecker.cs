@@ -42,7 +42,7 @@ public static class PhotoAngles
 
 /// <summary>AI 只检查照片拍得对不对；不判断车况、不找划痕。Seen：AI 看出来实际拍的是哪个角度（车外照片才有）。</summary>
 /// <summary>ColorHex：车身颜色（正前方那张才读），用来在列表里画色块。</summary>
-public sealed record PhotoCheck(bool Pass, string? Reason, string? ColorName, string? ColorNameEn, Dictionary<string, string?> Readings, string? Seen = null, string? ColorHex = null);
+public sealed record PhotoCheck(bool Pass, LocalText? Reason, string? ColorName, string? ColorNameEn, Dictionary<string, string?> Readings, string? Seen = null, string? ColorHex = null);
 
 /// <summary>
 /// 车外照片的检查。不直接问 AI「这是哪个角度」（左右很容易判反），而是问它看到的几何关系：
@@ -125,7 +125,7 @@ public sealed class PhotoChecker(IVisionModel model, ILogger<PhotoChecker> logge
             ? [.. b.EnumerateArray().Select(x => x.ValueKind == JsonValueKind.Number ? x.GetDouble() : double.NaN)]
             : null;
         var framing = Framing(box, frontAt, rearAt, Flag(input, "tilted"), seen is "front" or "rear");
-        var reason = ExteriorReason(angle, seen, framing, Flag(input, "sharp"), Flag(input, "bright"));
+        var reason = Text.Both(() => ExteriorReason(angle, seen, framing, Flag(input, "sharp"), Flag(input, "bright")));
         // 拍错时方便查：AI 看到了什么、程序怎么判的
         logger.LogInformation("Photo check {Angle}: seen {Seen}, front {FrontAt}, rear {RearAt}, box {Box}, framing {Framing}, colour {Colour}",
             angle.Key, seen, frontAt, rearAt, box is null ? "-" : string.Join(",", box.Select(x => Math.Round(x))), framing, Read(input, "colorHex"));
@@ -320,7 +320,7 @@ public sealed class PhotoChecker(IVisionModel model, ILogger<PhotoChecker> logge
             ["rangeKm"] = Most(i => Digits(Read(i, "rangeKm"))),
             ["warnings"] = Read(first, "warnings")
         };
-        var reason = DashboardReason(inputs.Count(i => Flag(i, "isDashboard")) * 2 > inputs.Count, inputs.Any(i => Flag(i, "sharp")), odometer is not null, eighths is not null);
+        var reason = Text.Both(() => DashboardReason(inputs.Count(i => Flag(i, "isDashboard")) * 2 > inputs.Count, inputs.Any(i => Flag(i, "sharp")), odometer is not null, eighths is not null));
         return new PhotoCheck(reason is null, reason, null, null, readings);
     }
 

@@ -23,19 +23,33 @@ public sealed class CarPresenter(RentalinkDbContext db)
         PhotoAngles.Find(photo.Angle)?.Label.ToString() ?? photo.Angle,
         PhotoUrl(photo),
         photo.Verdict,
-        photo.Reason,
-        photo.Readings,
+        photo.Reason?.ToString(),
+        Readable(photo.Readings),
         photo.CreatedAt);
 
     public static DocumentDto Document(CarDocument document) => new(
         document.Id,
         document.Kind,
         document.Status,
-        document.Fields,
-        document.Error,
+        Readable(document.Fields),
+        document.Error?.ToString(),
         DocumentUrl(document),
         document.CreatedAt,
         document.ConfirmedAt);
+
+    /// <summary>
+    /// AI 按识别时的语言写「没有警告灯」（无 / none）；按看的人的语言显示。其他读数（数字、日期、车牌）不用换。
+    /// </summary>
+    public static Dictionary<string, string?> Readable(Dictionary<string, string?> values)
+    {
+        if (values.GetValueOrDefault("warnings") is not string warnings
+            || warnings.Trim().ToLowerInvariant() is not ("无" or "没有" or "none" or "no" or "n/a"))
+        {
+            return values;
+        }
+
+        return new Dictionary<string, string?>(values) { ["warnings"] = Text.L("无", "None") };
+    }
 
     /// <summary>机位名称按当前语言生成。旧数据没有位置时按 0 处理。</summary>
     public static TourNodeDto Node(Car car, TourNode node) => new(

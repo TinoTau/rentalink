@@ -148,8 +148,8 @@ public class CarDocument
     /// <summary>recognized（AI 已读，待确认）、manual（没有 AI，手动填写）、confirmed（车主已确认）。</summary>
     public string Status { get; set; } = "";
     public Dictionary<string, string?> Fields { get; set; } = [];
-    /// <summary>AI 没读出来时的原因，原样给车主看。</summary>
-    public string? Error { get; set; }
+    /// <summary>AI 没读出来、读得不确定时给车主的说明（中英两份，按看的人的语言显示）。</summary>
+    public LocalText? Error { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
     public DateTimeOffset? ConfirmedAt { get; set; }
 }
@@ -168,7 +168,8 @@ public class CarPhoto
     public string FilePath { get; set; } = "";
     /// <summary>pass、retake（需要重拍）、unchecked（没有配置 AI，未检查）。</summary>
     public string Verdict { get; set; } = "";
-    public string? Reason { get; set; }
+    /// <summary>要重拍的原因（中英两份，按看的人的语言显示）。</summary>
+    public LocalText? Reason { get; set; }
     /// <summary>仪表盘读数：odometerKm、fuel、warnings。其他角度为空。</summary>
     public Dictionary<string, string?> Readings { get; set; } = [];
     public DateTimeOffset CreatedAt { get; set; }

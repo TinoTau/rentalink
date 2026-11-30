@@ -130,6 +130,22 @@ if (behindProxy)
 }
 
 app.UseRequestLocalization();
+// 接口返回的文字按语言不同（?culture= 或 Accept-Language），JSON 结果不让浏览器缓存，
+// 否则手机切换中英文后可能还显示旧语言。照片、视频等文件不受影响。
+app.Use((context, next) =>
+{
+    context.Response.OnStarting(() =>
+    {
+        var headers = context.Response.Headers;
+        if (context.Response.ContentType?.Contains("json") == true && !headers.ContainsKey("Cache-Control"))
+        {
+            headers.CacheControl = "no-store";
+            headers.Vary = "Accept-Language";
+        }
+        return Task.CompletedTask;
+    });
+    return next();
+});
 // 接口文档只在本机开发时公开（前端用它生成类型）
 if (app.Environment.IsDevelopment())
 {

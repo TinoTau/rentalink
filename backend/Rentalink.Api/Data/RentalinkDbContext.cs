@@ -52,6 +52,7 @@ public class RentalinkDbContext(DbContextOptions<RentalinkDbContext> options) : 
             entity.HasOne<User>().WithMany().HasForeignKey(x => x.OwnerId).OnDelete(DeleteBehavior.Cascade);
             entity.HasOne<Car>().WithMany().HasForeignKey(x => x.CarId).OnDelete(DeleteBehavior.Cascade);
             entity.Json(x => x.Fields);
+            entity.Json(x => x.Error);
         });
 
         modelBuilder.Entity<CarPhoto>(entity =>
@@ -61,6 +62,7 @@ public class RentalinkDbContext(DbContextOptions<RentalinkDbContext> options) : 
             entity.HasOne<Car>().WithMany().HasForeignKey(x => x.CarId).OnDelete(DeleteBehavior.Cascade);
             entity.HasOne<Handover>().WithMany().HasForeignKey(x => x.HandoverId).OnDelete(DeleteBehavior.Cascade);
             entity.Json(x => x.Readings);
+            entity.Json(x => x.Reason);
         });
 
         modelBuilder.Entity<Handover>(entity =>

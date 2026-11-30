@@ -279,7 +279,7 @@ namespace Rentalink.Api.Data.Migrations
                         .HasColumnName("created_at");
 
                     b.Property<string>("Error")
-                        .HasColumnType("text")
+                        .HasColumnType("jsonb")
                         .HasColumnName("error");
 
                     b.Property<string>("Fields")
@@ -351,7 +351,7 @@ namespace Rentalink.Api.Data.Migrations
                         .HasColumnName("readings");
 
                     b.Property<string>("Reason")
-                        .HasColumnType("text")
+                        .HasColumnType("jsonb")
                         .HasColumnName("reason");
 
                     b.Property<string>("Stage")

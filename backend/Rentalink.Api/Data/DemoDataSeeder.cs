@@ -215,7 +215,17 @@ public static class DemoDataSeeder
     /// 实拍车的登记资料照片（docs/）：Rego、COF、仪表盘已核对；保养贴纸上手写的日期和里程看不清，
     /// 留在「AI 已读、待车主核对」状态，演示看不清时怎么提示。读数是用网站接口实际识别出来的。
     /// </summary>
-    private static readonly Dictionary<string, (string Kind, Dictionary<string, string?> Fields, bool Confirmed, string? Note)[]> DemoReadings = new()
+    /// <summary>保养贴纸看不清时的说明（和 DocumentReader.Explain 生成的一样，中英两份）。</summary>
+    internal static readonly LocalText ServiceNote = new(
+        "看不太清，已按最可能的读数填上，请对照实物核对：下次保养日期、下次保养里程（公里）。",
+        "Hard to read, so the most likely reading has been filled in. Please check against the real thing: Next service date, Next service at (km).");
+
+    /// <summary>模拟保单的说明。</summary>
+    internal static readonly LocalText SimulatedPolicyNote = new(
+        "模拟数据：还没有真实保单，保险公司和保单号都是虚构的。",
+        "Simulated data: there is no real policy yet; the insurer and policy number are made up.");
+
+    private static readonly Dictionary<string, (string Kind, Dictionary<string, string?> Fields, bool Confirmed, LocalText? Note)[]> DemoReadings = new()
     {
         ["alphard"] =
         [
@@ -223,7 +233,7 @@ public static class DemoDataSeeder
             ("wof", new() { ["certificate"] = "COF", ["wofExpiry"] = "2027-04-30", ["plate"] = null }, true, null),
             ("dashboard", new() { ["odometerKm"] = "263114", ["warnings"] = "无" }, true, null),
             ("service", new() { ["nextServiceDate"] = "2027-09-10", ["nextServiceKm"] = "265000" }, false,
-                "看不太清，已按最可能的读数填上，请对照实物核对：下次保养日期、下次保养里程（公里）。")
+                ServiceNote)
         ],
         ["vellfire"] =
         [
@@ -231,7 +241,7 @@ public static class DemoDataSeeder
             ("wof", new() { ["certificate"] = "COF", ["wofExpiry"] = "2027-04-30", ["plate"] = null }, true, null),
             ("dashboard", new() { ["odometerKm"] = "155298", ["warnings"] = "无" }, true, null),
             ("service", new() { ["nextServiceDate"] = "2027-07-10", ["nextServiceKm"] = "158000" }, false,
-                "看不太清，已按最可能的读数填上，请对照实物核对：下次保养日期、下次保养里程（公里）。")
+                ServiceNote)
         ]
     };
 
@@ -246,7 +256,7 @@ public static class DemoDataSeeder
         {
             Id = Guid.NewGuid(), OwnerId = car.OwnerId, CarId = car.Id, Kind = "policy", Status = "confirmed",
             FilePath = car.PolicyPath!, CreatedAt = DateTimeOffset.UtcNow, ConfirmedAt = DateTimeOffset.UtcNow,
-            Error = "模拟数据：还没有真实保单，保险公司和保单号都是虚构的。",
+            Error = SimulatedPolicyNote,
             Fields = new()
             {
                 ["insurer"] = i.Insurer, ["policyRef"] = i.PolicyRef,

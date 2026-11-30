@@ -19,6 +19,9 @@ public class PhotoTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var photo = (await response.Content.ReadFromJsonAsync<CarPhotoDto>())!;
         Assert.Equal("retake", photo.Verdict);
         Assert.StartsWith("这张拍到的是「左前 45°」", photo.Reason);
+        // 原因存了中英两份：英文页面看同一张照片显示英文
+        var english = (await client.GetFromJsonAsync<OwnerCarDto>($"/api/owner/cars/{carId}?culture=en"))!;
+        Assert.StartsWith("This shows the \"Front left 45°\" view", english.ListingPhotos.Single(p => p.Id == photo.Id).Reason);
 
         factory.Model.Replies["submit_photo_check"] = Exterior("front", "middle", "middle", false, "白色");
         await client.PostAsync($"/api/owner/cars/{carId}/photos/front", TestOwner.File(Photo, "front.jpg"));
