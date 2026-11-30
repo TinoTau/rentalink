@@ -1,4 +1,4 @@
-import { useState, type ChangeEvent, type FormEvent } from 'react'
+import { useRef, useState, type ChangeEvent, type FormEvent } from 'react'
 import type { Car } from '../types'
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
 import { PageHeader } from '../components/PageHeader'
@@ -35,14 +35,22 @@ function IntentForm({ car }: { car: Car }) {
     setDraft(next)
     drafts.set(car.id, next)
   }
+  // 点过发送后，没填的必填项、没勾的勾选项标红
+  const [tried, setTried] = useState(false)
+  const formRef = useRef<HTMLFormElement>(null)
+  const missingKeys = new Set<string>(tried ? missingFields(draft, t).map((m) => m.key) : [])
+  if (tried && !draft.selfDriveOnly) missingKeys.add('selfDriveOnly')
+  if (tried && !draft.consent) missingKeys.add('consent')
+  if (tried) for (const c of checkIntent(car, draft, t)) if (c.level === 'bad' && c.field) missingKeys.add(c.field)
+
   const text = (key: TextKey, label: string, type = 'text', full = false) => (
-    <label className={`field ${full ? 'full' : ''}`}>
+    <label className={`field ${full ? 'full' : ''} ${missingKeys.has(key) ? 'missing' : ''}`}>
       {label}
       <input name={key} type={type} value={draft[key]} onChange={(e) => update({ [key]: e.target.value })} />
     </label>
   )
   const check = (key: BoolKey, label: string) => (
-    <label className="check full">
+    <label className={`check full ${missingKeys.has(key) ? 'missing' : ''}`}>
       <input type="checkbox" name={key} checked={draft[key]} onChange={(e) => update({ [key]: e.target.checked })} />
       {label}
     </label>
@@ -77,22 +85,50 @@ function IntentForm({ car }: { car: Car }) {
     }
   }
 
+  /**
+   * 页面滚到要处理的那几项里最靠上的一项（放在屏幕中间，不被底部按钮挡住），闪一下提示；
+   * 文字输入框顺便把光标放进去。日期、勾选框不自动打开，免得手机上弹出选择器。
+   */
+  const goTo = (names: string[]) => {
+    const form = formRef.current
+    if (!form) return
+    const found = names
+      .map((n) => form.querySelector<HTMLElement>(`[name="${n}"]`) ?? document.getElementById(n))
+      .filter((el): el is HTMLElement => el !== null)
+    const first = found.sort((a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1))[0]
+    if (!first) return
+    const box = first.closest<HTMLElement>('label, fieldset, .flag') ?? first
+    box.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    box.classList.remove('attention')
+    void box.offsetWidth // 重新触发动画
+    box.classList.add('attention')
+    window.setTimeout(() => box.classList.remove('attention'), 1600)
+    if (first instanceof HTMLInputElement && ['text', 'tel', 'email', 'number'].includes(first.type)) first.focus({ preventScroll: true })
+    else if (first instanceof HTMLTextAreaElement) first.focus({ preventScroll: true })
+  }
+
   const submit = async (e: FormEvent) => {
     e.preventDefault()
+    setTried(true)
     if (!draft.requestId) {
       toast(t('请先拍驾照正面和背面', 'Please add photos of the front and back of your licence first'))
-      document.getElementById('licence')?.scrollIntoView({ behavior: 'smooth' })
+      goTo(['licence'])
       return
     }
     const missing = missingFields(draft, t)
-    if (missing.length > 0) {
-      toast(t(`还没填：${missing.map((m) => m.label).join('、')}`, `Still missing: ${missing.map((m) => m.label).join(', ')}`))
-      document.querySelector<HTMLInputElement>(`[name=${missing[0].key}]`)?.focus()
+    const bad = checks.filter((c) => c.level === 'bad')
+    const unticked = [!draft.selfDriveOnly && 'selfDriveOnly', !draft.consent && 'consent'].filter((x): x is string => !!x)
+    if (missing.length > 0 || bad.length > 0 || unticked.length > 0) {
+      // 一次说清楚还差什么，再滚到最靠上的那一项
+      const parts = [
+        missing.length > 0 && t(`还没填：${missing.map((m) => m.label).join('、')}`, `Still missing: ${missing.map((m) => m.label).join(', ')}`),
+        bad.length > 0 && t('有不符合的项目（红色提示）', 'Some items don\'t qualify (in red)'),
+        unticked.length > 0 && t('还有勾选项没勾', 'Some boxes still need ticking'),
+      ].filter(Boolean)
+      toast(parts.join(t('；', '; ')))
+      goTo([...missing.map((m) => m.key), ...bad.map((c) => c.field ?? 'checks'), ...unticked])
       return
     }
-    if (checks.some((c) => c.level === 'bad')) return toast(t('有不符合的项目，先处理红色提示', 'Some items don\'t qualify. Please fix the red ones first'))
-    if (!draft.selfDriveOnly) return toast(t('请勾选只用于自驾', 'Please confirm self-drive only'))
-    if (!draft.consent) return toast(t('请勾选同意把驾照和租车信息提供给车主', 'Please agree to share your licence and rental details with the owner'))
     setSending(true)
     try {
       const sent = await carsApi.submitRequest(car.id, draft)
@@ -112,7 +148,7 @@ function IntentForm({ car }: { car: Car }) {
     <div className="page">
       <PageHeader title={t('租赁意向', 'Rental request')} sub={`${car.name} · ${t('车主', 'Owner')} ${car.owner.name}`} actions={<Link className="chip" to={`/cars/${car.id}`}>‹ {t('返回', 'Back')}</Link>} />
       <main>
-        <form onSubmit={submit} noValidate>
+        <form ref={formRef} onSubmit={submit} noValidate>
           {draft.reference && <div className="flag good">{t(`这份申请已经发给车主（编号 ${draft.reference}）。`, `This request was sent to the owner (reference ${draft.reference}).`)} <Link to={`/cars/${car.id}/contract?r=${draft.requestId}&s=${draft.secret}`}>{t('看合同', 'View the agreement')}</Link></div>}
           <fieldset id="licence">
             <legend>{t('驾照', 'Driver licence')}</legend>
@@ -167,11 +203,11 @@ function IntentForm({ car }: { car: Car }) {
                   {car.returns.map((p) => <option key={placeKey(p)} value={placeKey(p)}>{placeLabel(p, lang)}</option>)}
                 </select>
               </label>
-              <label className="field">{t('人数', 'People')}
-                <input type="number" min={1} value={draft.passengers} onChange={(e) => update({ passengers: Number(e.target.value) })} />
+              <label className={`field ${missingKeys.has('passengers') ? 'missing' : ''}`}>{t('人数', 'People')}
+                <input name="passengers" type="number" min={1} value={draft.passengers} onChange={(e) => update({ passengers: Number(e.target.value) })} />
               </label>
-              <label className="field full">{t('路线概要', 'Route outline')} <small>{t('给车主看，不进合同', 'For the owner, not part of the contract')}</small>
-                <textarea value={draft.route} placeholder={t('例如：基督城 → 特卡波 → 库克山 → 瓦纳卡 → 皇后镇', 'e.g. Christchurch → Tekapo → Mt Cook → Wānaka → Queenstown')} onChange={(e) => update({ route: e.target.value })} />
+              <label className={`field full ${missingKeys.has('route') ? 'missing' : ''}`}>{t('路线概要', 'Route outline')} <small>{t('给车主看，不进合同', 'For the owner, not part of the contract')}</small>
+                <textarea name="route" value={draft.route} placeholder={t('例如：基督城 → 特卡波 → 库克山 → 瓦纳卡 → 皇后镇', 'e.g. Christchurch → Tekapo → Mt Cook → Wānaka → Queenstown')} onChange={(e) => update({ route: e.target.value })} />
               </label>
             </div>
           </fieldset>
@@ -207,7 +243,7 @@ function IntentForm({ car }: { car: Car }) {
             </div>
           </fieldset>
 
-          <div className="card pad checks">
+          <div className="card pad checks" id="checks">
             <div className="sum">
               <span>{t(`${q.days} 天`, `${q.days} days`)} × ${car.dailyRate}{q.oneWayFee ? t(` + 异地还车 $${q.oneWayFee}`, ` + one-way fee $${q.oneWayFee}`) : ''}</span>
               <b className="big">${q.total.toLocaleString()} NZD</b>

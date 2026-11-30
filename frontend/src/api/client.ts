@@ -55,6 +55,7 @@ async function requestForm<T>(url: string, body: FormData, method = 'POST'): Pro
 export const api = {
   get: <T>(url: string) => request<T>(url),
   getWith: <T>(url: string, headers: Record<string, string>) => request<T>(url, { headers }),
+  postWith: <T>(url: string, headers: Record<string, string>) => request<T>(url, { method: 'POST', headers }),
   post: <T>(url: string, body: unknown) =>
     request<T>(url, { method: 'POST', body: JSON.stringify(body) }),
   postFile: <T>(url: string, file: File, fields?: Record<string, string>) => {

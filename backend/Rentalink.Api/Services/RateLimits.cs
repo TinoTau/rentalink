@@ -11,6 +11,7 @@ public static class RateLimits
 {
     public const string Licence = "licence";
     public const string Submit = "submit";
+    public const string Cancel = "cancel";
 
     public static IServiceCollection AddRentalinkRateLimits(this IServiceCollection services, IConfiguration configuration)
     {
@@ -31,6 +32,7 @@ public static class RateLimits
             };
             options.AddPolicy(Licence, http => Window(http, licencePerHour));
             options.AddPolicy(Submit, http => Window(http, submitPerHour));
+            options.AddPolicy(Cancel, http => Window(http, submitPerHour));
         });
     }
 

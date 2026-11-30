@@ -17,15 +17,15 @@ export function checkIntent(car: Car, d: IntentDraft, t: T): Check[] {
   const checks: Check[] = []
   const days = hireDays(d.start, d.startTime, d.end, d.endTime)
 
-  if (days === 0) checks.push({ level: 'bad', text: t('还车时间要晚于取车时间', 'Return must be after pick-up') })
-  else if (days < car.minDays) checks.push({ level: 'bad', text: t(`这台车最少租 ${car.minDays} 天`, `Minimum hire for this car is ${car.minDays} days`) })
+  if (days === 0) checks.push({ level: 'bad', field: 'end', text: t('还车时间要晚于取车时间', 'Return must be after pick-up') })
+  else if (days < car.minDays) checks.push({ level: 'bad', field: 'end', text: t(`这台车最少租 ${car.minDays} 天`, `Minimum hire for this car is ${car.minDays} days`) })
 
   if (d.dob) {
     const age = ageOn(d.dob, d.start)
     checks.push(
       age >= car.minAge
         ? { level: 'ok', text: t(`主驾驶人取车时 ${age} 岁，满足 ${car.minAge} 岁要求`, `Main driver will be ${age} at pick-up, meets the ${car.minAge}+ requirement`) }
-        : { level: 'bad', text: t(`主驾驶人取车时 ${age} 岁，这台车要求 ${car.minAge} 岁以上`, `Main driver will be ${age} at pick-up; this car needs ${car.minAge}+`) },
+        : { level: 'bad', field: 'dob', text: t(`主驾驶人取车时 ${age} 岁，这台车要求 ${car.minAge} 岁以上`, `Main driver will be ${age} at pick-up; this car needs ${car.minAge}+`) },
     )
     if (age < 25 && car.insurance.extraExcess) checks.push({ level: 'warn', text: t(`25 岁以下：${car.insurance.extraExcess}`, `Under 25: ${car.insurance.extraExcessEn ?? car.insurance.extraExcess}`) })
   }
@@ -34,15 +34,15 @@ export function checkIntent(car: Car, d: IntentDraft, t: T): Check[] {
     checks.push(
       Number(d.licenceYears) >= car.minLicenceYears
         ? { level: 'ok', text: t(`持照 ${d.licenceYears} 年，满足要求`, `Licence held ${d.licenceYears} years, OK`) }
-        : { level: 'bad', text: t(`这台车要求持照满 ${car.minLicenceYears} 年`, `This car needs a licence held for ${car.minLicenceYears}+ years`) },
+        : { level: 'bad', field: 'licenceYears', text: t(`这台车要求持照满 ${car.minLicenceYears} 年`, `This car needs a licence held for ${car.minLicenceYears}+ years`) },
     )
   }
 
-  if (d.licenceExpiry && d.licenceExpiry < d.end) checks.push({ level: 'bad', text: t('驾照在还车前到期', 'The licence expires before the return date') })
-  if (d.licenceNotEnglish && !d.hasTranslation) checks.push({ level: 'bad', text: t('非英文驾照须带 NZTA 认可的英文翻译或国际驾照（IDP）', 'A non-English licence needs an NZTA-approved translation or an International Driving Permit') })
-  if (d.passengers > car.seats) checks.push({ level: 'bad', text: t(`人数超过 ${car.seats} 座`, `More people than the ${car.seats} seats`) })
+  if (d.licenceExpiry && d.licenceExpiry < d.end) checks.push({ level: 'bad', field: 'licenceExpiry', text: t('驾照在还车前到期', 'The licence expires before the return date') })
+  if (d.licenceNotEnglish && !d.hasTranslation) checks.push({ level: 'bad', field: 'hasTranslation', text: t('非英文驾照须带 NZTA 认可的英文翻译或国际驾照（IDP）', 'A non-English licence needs an NZTA-approved translation or an International Driving Permit') })
+  if (d.passengers > car.seats) checks.push({ level: 'bad', field: 'passengers', text: t(`人数超过 ${car.seats} 座`, `More people than the ${car.seats} seats`) })
 
-  if (/北岛|渡轮|惠灵顿|奥克兰|ferry|wellington|auckland|north island/i.test(d.route)) checks.push({ level: 'bad', text: t('这台车不可跨岛', 'This car cannot go to the North Island') })
+  if (/北岛|渡轮|惠灵顿|奥克兰|ferry|wellington|auckland|north island/i.test(d.route)) checks.push({ level: 'bad', field: 'route', text: t('这台车不可跨岛', 'This car cannot go to the North Island') })
   if (/米尔福德|milford|山口|pass|滑雪|雪|ski|snow/i.test(d.route) && !car.snowChains) checks.push({ level: 'warn', text: t('路线可能遇冰雪，这台车没有配雪链', 'The route may have snow or ice and this car has no snow chains') })
   if (/碎石|skippers|gravel/i.test(d.route)) checks.push({ level: 'warn', text: t('保单不赔碎石路，请改走封闭道路', 'Insurance doesn\'t cover gravel roads. Please stay on sealed roads') })
 

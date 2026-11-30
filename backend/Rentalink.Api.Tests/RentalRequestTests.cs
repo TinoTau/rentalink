@@ -141,6 +141,41 @@ public class RentalRequestTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
+    public async Task Renter_can_cancel_a_draft_or_a_sent_request()
+    {
+        var owner = factory.CreateClient();
+        var carId = await ListedCarAsync(owner);
+        factory.Model.Replies["submit_licence"] = LicenceReply;
+        var renter = factory.CreateClient();
+
+        HttpRequestMessage Cancel(Guid id, string secret)
+        {
+            var message = new HttpRequestMessage(HttpMethod.Post, $"/api/cars/{carId}/requests/{id}/cancel");
+            message.Headers.Add("X-Request-Secret", secret);
+            return message;
+        }
+
+        // 只拍了驾照、还没提交：取消就连照片一起删掉
+        var draft = (await (await renter.PostAsync($"/api/cars/{carId}/requests/licence", LicencePhotos())).Content.ReadFromJsonAsync<LicenceUploadDto>())!;
+        Assert.Equal(HttpStatusCode.NotFound, (await renter.SendAsync(Cancel(draft.Id, "nope"))).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await renter.SendAsync(Cancel(draft.Id, draft.Secret))).StatusCode);
+        using (var scope = factory.Services.CreateScope())
+        {
+            Assert.False(await scope.ServiceProvider.GetRequiredService<RentalinkDbContext>().RentalRequests.AnyAsync(r => r.Id == draft.Id));
+        }
+
+        // 提交以后取消：车主看到「租户已取消」，不能再取消第二次
+        var licence = (await (await renter.PostAsync($"/api/cars/{carId}/requests/licence", LicencePhotos())).Content.ReadFromJsonAsync<LicenceUploadDto>())!;
+        (await renter.PostAsJsonAsync($"/api/cars/{carId}/requests/{licence.Id}/submit", new SubmitRequestDto { Secret = licence.Secret, Intent = Intent() })).EnsureSuccessStatusCode();
+        var cancelled = await renter.SendAsync(Cancel(licence.Id, licence.Secret));
+        cancelled.EnsureSuccessStatusCode();
+        Assert.Equal("withdrawn", (await cancelled.Content.ReadFromJsonAsync<RenterRequestViewDto>())!.Status);
+        var row = Assert.Single((await owner.GetFromJsonAsync<List<RentalRequestSummaryDto>>("/api/owner/requests"))!);
+        Assert.Equal(("withdrawn", "租户已取消"), (row.Status, row.StatusText));
+        Assert.Equal(HttpStatusCode.Conflict, (await renter.SendAsync(Cancel(licence.Id, licence.Secret))).StatusCode);
+    }
+
+    [Fact]
     public async Task Differences_from_the_licence_photo_are_flagged_for_the_owner()
     {
         var owner = factory.CreateClient();

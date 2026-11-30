@@ -265,7 +265,7 @@ public class RentalRequest
     public Car Car { get; set; } = null!;
     public Guid? RenterId { get; set; }
     public Renter? Renter { get; set; }
-    /// <summary>draft、new、accepted、declined、completed、no_show、cancelled。</summary>
+    /// <summary>draft、new、accepted、declined、completed、no_show、cancelled（车主取消）、withdrawn（租户自己取消）。</summary>
     public string Status { get; set; } = "draft";
     /// <summary>租户这边的凭据：拍驾照时发给浏览器，提交时带上，证明是同一个人（租户不登录）。</summary>
     public string Secret { get; set; } = "";

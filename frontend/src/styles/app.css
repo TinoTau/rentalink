@@ -323,3 +323,19 @@ button.link { background: none; border: none; padding: 0; color: var(--red); cur
 .licence-remove { position: absolute; top: 6px; right: 6px; width: 26px; height: 26px; border-radius: 50%; border: none; background: rgba(0,0,0,.55); color: #fff; font-size: 16px; cursor: pointer; line-height: 1; }
 a.licence-shot { text-decoration: none; }
 .possible-renter { display: grid; gap: 6px; padding: 8px 0; border-top: 1px dashed #e6e8ec; }
+
+/* 申请页：点发送后没填 / 没勾 / 不符合的项标红，页面滚过去时闪一下 */
+.field.missing input, .field.missing select, .field.missing textarea { border-color: var(--bad, #b3261e); background: #fff6f5; }
+.check.missing { color: var(--bad, #b3261e); }
+.check.missing input { outline: 2px solid var(--bad, #b3261e); outline-offset: 1px; }
+.attention { animation: attention 1.5s ease-out; border-radius: 10px; }
+@keyframes attention {
+  0%, 40% { box-shadow: 0 0 0 4px rgba(179, 38, 30, 0.35); background-color: #fff6f5; }
+  100% { box-shadow: 0 0 0 4px rgba(179, 38, 30, 0); }
+}
+
+/* 合同页的取消申请 */
+.cancel-bar { margin-top: 8px; }
+.flag.cancel-bar .bar { margin-top: 8px; }
+.btn.danger { background: var(--bad, #b3261e); border-color: var(--bad, #b3261e); color: #fff; }
+.btn.ghost.danger { background: transparent; color: var(--bad, #b3261e); }

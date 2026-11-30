@@ -26,4 +26,7 @@ export const carsApi = {
   /** 租户重新打开自己提交过的申请（合同页）。 */
   myRequest: (carId: string, id: string, secret: string) =>
     api.getWith<RenterRequestViewDto>(`/api/cars/${carId}/requests/${id}`, { 'X-Request-Secret': secret }),
+  /** 租户取消申请：没提交的草稿连驾照文件删掉（返回空）；已提交的改成「租户已取消」。 */
+  cancelRequest: (carId: string, id: string, secret: string) =>
+    api.postWith<RenterRequestViewDto | undefined>(`/api/cars/${carId}/requests/${id}/cancel`, { 'X-Request-Secret': secret }),
 }

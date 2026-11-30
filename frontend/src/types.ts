@@ -93,4 +93,5 @@ export type IntentDraft = {
 }
 
 export type CheckLevel = 'ok' | 'warn' | 'bad'
-export type Check = { level: CheckLevel; text: string }
+/** field：不符合时跳到哪一项（申请页用）。 */
+export type Check = { level: CheckLevel; text: string; field?: string }

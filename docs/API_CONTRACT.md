@@ -106,9 +106,10 @@ GET  /api/handovers/{handoverId}/photos/{photoId}/file    公开
 租户（不登录，按 IP 限次数，超过返回 429）：
 - `POST /api/cars/{carId}/requests/licence`（multipart：1–4 个文件，字段名随意（前端用 files），照片 JPG/PNG/WebP 或 PDF，各 15 MB 以内；车要在架上）→ LicenceUploadDto：`id`、`secret`（提交时带上）、`licence`（LicenceReading：isLicence、fullName、surname、givenNames、nativeName、number、cardVersion、country、state、dob、issued、firstIssued、expiry（yyyy-MM-dd）、datesAsWritten、classes[]、conditions、english、translationIncluded、translationRef、bothSides、problems[]（not_licence / front_missing / back_missing / blurry / glare / cropped））、`problems`（文字）、`error`（AI 没开或出错的说明）。AI 没开时也建草稿、存照片。
 - `POST /api/cars/{carId}/requests/{id}/submit { secret, intent }` → RequestSubmittedDto：`id`、`reference`（R-XXXXX）、`checks[]`（code、level ok/warn/bad、text）。secret 不对 404；已提交 409；必填没填、没勾自驾或同意、地点不在选项里、规则不符合（照片相关的除外）400。intent 字段同前端 IntentDraft（日期 yyyy-MM-dd、时间 HH:mm，另有 consent）。
+- `POST /api/cars/{carId}/requests/{id}/cancel`（请求头 `X-Request-Secret`）：租户取消。草稿（没提交）连驾照文件删除 → 204；新申请、已接受（还没开始交车）改成 `withdrawn` → RenterRequestViewDto；其他状态或已开始交车 409；secret 不对 404。限流同提交（每 IP 每小时 10 次）。
 
 车主（自己车的申请）：
-- `GET /api/owner/requests` → RentalRequestSummaryDto[]（id、reference、carId、carName、status、statusText、hirerName、start、end、days、total、submittedAt、worst、renterLevel）。status：new / accepted / declined / completed / no_show / cancelled。
+- `GET /api/owner/requests` → RentalRequestSummaryDto[]（id、reference、carId、carName、status、statusText、hirerName、start、end、days、total、submittedAt、worst、renterLevel）。status：new / accepted / declined / completed / no_show / cancelled（车主取消）/ withdrawn（租户取消）。
 - `GET /api/cars/{carId}/requests/{id}`（请求头 `X-Request-Secret`）→ RenterRequestViewDto：id、reference、status、statusText、intent、translation（附了翻译时是编号，没附 null）、longTerm（驾照没有到期日）。租客重新打开合同用，不含驾照文件。
 
 - `GET /api/owner/requests/{id}` → RentalRequestDto：summary、intent、licence、licenceError、licenceProblems、licenceFiles[]（url、pdf）、checks、ownerNote、renter（RenterSummaryDto，已关联的，或按驾照 / 姓名 + 生日找到的）、renterLinked、handoverId、recorded、renterMatch（licence / name_dob）、renterMatchNote、possibleRenters[]（{renter, why: phone / email, text}：电话或邮箱一样但姓名或生日不同，可能是同一个人）。

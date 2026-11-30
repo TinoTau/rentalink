@@ -26,6 +26,7 @@ public static partial class RequestRules
         "completed" => new("已完成", "Completed"),
         "no_show" => new("没来取车", "No-show"),
         "cancelled" => new("已取消", "Cancelled"),
+        "withdrawn" => new("租户已取消", "Withdrawn by the renter"),
         _ => new(status, status)
     };
 

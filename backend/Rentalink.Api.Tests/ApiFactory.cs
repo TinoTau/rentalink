@@ -49,6 +49,9 @@ public class ApiFactory : WebApplicationFactory<Program>
         builder
             .UseSetting("ConnectionStrings:Default", TestDatabase())
             .UseSetting("Files:Root", Files)
+            // 测试里一个类会提交、取消很多次申请，限流放宽（限流本身不在这里测）
+            .UseSetting("RateLimits:SubmitPerHour", "1000")
+            .UseSetting("RateLimits:LicencePerHour", "1000")
             .ConfigureServices(services =>
         {
             services.Remove(services.Single(s => s.ServiceType == typeof(IHostedService) && s.ImplementationType == typeof(TourWorker)));

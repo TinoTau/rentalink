@@ -195,6 +195,50 @@ public class RentalRequestsController(
         return new RequestSubmittedDto(request.Id, request.Reference, checks.Select(Dto).ToList());
     }
 
+    /// <summary>
+    /// 租户取消申请（带 secret，请求头 X-Request-Secret）。还没提交的草稿连驾照文件一起删掉；
+    /// 已提交的（新申请、已接受）改成 withdrawn，车主在申请列表里看得到。已经开始交车、或者车主已经处理完的不能再取消。
+    /// </summary>
+    [AllowAnonymous]
+    [EnableRateLimiting(RateLimits.Cancel)]
+    [HttpPost("api/cars/{carId}/requests/{requestId:guid}/cancel")]
+    public async Task<ActionResult<RenterRequestViewDto>> Cancel(string carId, Guid requestId, CancellationToken cancellationToken)
+    {
+        var request = await db.RentalRequests.FirstOrDefaultAsync(r => r.Id == requestId && r.CarId == carId, cancellationToken);
+        if (request is null || !SameSecret(request.Secret, Request.Headers["X-Request-Secret"].ToString()))
+        {
+            return NotFound();
+        }
+
+        if (request.Status == "draft")
+        {
+            files.DeleteFolder($"files/requests/{request.Id:N}");
+            db.RentalRequests.Remove(request);
+            await db.SaveChangesAsync(cancellationToken);
+            return NoContent();
+        }
+
+        if (request.Status is not ("new" or "accepted"))
+        {
+            return this.Conflict(Text.L(
+                $"这份申请是「{RequestRules.StatusText(request.Status).Zh}」，不能再取消。有问题请直接联系车主。",
+                $"This request is \"{RequestRules.StatusText(request.Status).En}\" and can't be cancelled. Please contact the owner."));
+        }
+
+        if (await db.Handovers.AnyAsync(h => h.RequestId == request.Id, cancellationToken))
+        {
+            return this.Conflict(Text.L("已经开始交车，不能在网上取消，请直接联系车主。", "The handover has started, so it can't be cancelled online. Please contact the owner."));
+        }
+
+        request.Status = "withdrawn";
+        request.DecidedAt = DateTimeOffset.UtcNow;
+        await db.SaveChangesAsync(cancellationToken);
+        log.LogInformation("Rental request {Reference} withdrawn by the renter", request.Reference);
+        return new RenterRequestViewDto(request.Id, request.Reference, request.Status, RequestRules.StatusText(request.Status).ToString(), request.Intent!,
+            request.Licence?.TranslationIncluded == true ? request.Licence.TranslationRef ?? "" : null,
+            request.Licence is { IsLicence: true, Expiry: null });
+    }
+
     // ---------- 车主 ----------
 
     [HttpGet("api/owner/requests")]
