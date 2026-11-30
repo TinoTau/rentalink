@@ -51,6 +51,7 @@ insurance          JSONB NULL       保单要点：insurer, policyRef, coverType
                                     以及英文 coverTypeEn, coverEn, driversEn, exclusionsEn[]
 policy_path        TEXT NULL        保单原件（确认保单时写入；PDF 才给租户看）
 rego_expiry, wof_expiry   DATE NULL
+fitness_type   TEXT NULL     WOF 或 COF（AI 从标签读出「Warrant / Certificate of Fitness」）；没读到为 null，显示「WOF / COF」
 ruc_until_km       INT NULL         柴油车 RUC 有效到的里程
 odometer_km        INT NULL         最近一次确认的仪表盘里程
 odometer_read_on   DATE NULL

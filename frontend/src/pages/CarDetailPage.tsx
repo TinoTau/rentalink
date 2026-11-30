@@ -44,7 +44,7 @@ export function CarDetailPage() {
   // 证照：Rego、WOF / COF、保单、车主的 TSL；30 天内到期标「即将到期」
   const papers: [string, string | null | undefined, string | null][] = [
     ['Rego', car.papers.regoExpiry, null],
-    ['WOF / COF', car.papers.wofExpiry, null],
+    [car.papers.fitnessType ?? 'WOF / COF', car.papers.wofExpiry, null],
     [t('保险', 'Insurance'), ins.expiry, t(`保单号 ${ins.policyRef}`, `Policy ${ins.policyRef}`)],
     [t('车主 TSL（运输服务执照）', 'Owner\'s TSL (transport service licence)'), car.papers.tslExpiry, t(`编号 ${owner.tsl}`, `No. ${owner.tsl}`)],
   ]

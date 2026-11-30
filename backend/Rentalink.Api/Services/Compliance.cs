@@ -23,7 +23,7 @@ public static class Compliance
         {
             ByDate("tsl", Text.L("TSL 证书", "TSL certificate"), owner.TslNumber.Length > 0, owner.TslExpiry, today, missingDetail: Text.L("请上传 TSL 证书。", "Please upload the TSL certificate.")),
             ByDate("rego", "Rego", car.RegoExpiry is not null, car.RegoExpiry, today),
-            ByDate("wof", "WOF", car.WofExpiry is not null, car.WofExpiry, today),
+            ByDate("wof", car.FitnessType ?? "WOF / COF", car.WofExpiry is not null, car.WofExpiry, today),
             Policy(car, today)
         };
         if (car.RucUntilKm is int rucKm)

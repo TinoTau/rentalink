@@ -55,6 +55,8 @@ public static class DocumentKinds
             "A New Zealand Warrant of Fitness (WoF) or Certificate of Fitness (CoF) label from the windscreen. Its expiry is marked by PUNCHED HOLES: "
             + "one hole through a month circle (1-12) and one hole through a year box. The hole usually removes the printed number, so report what is printed NEXT to each hole.",
             [
+                new("certificate", new("证书类型", "Certificate"), FieldType.Text,
+                    "COF if the label says \"Certificate of Fitness\", WOF if it says \"Warrant of Fitness\"; answer exactly COF or WOF"),
                 new("wofExpiry", new("WOF / COF 到期日", "WOF / COF expiry"), FieldType.Date, "an expiry date printed or handwritten on the label, if any (not the punched holes)", true),
                 new("plate", new("车牌号", "Plate"), FieldType.Text, "registration plate if printed")
             ],
@@ -135,6 +137,13 @@ public static class DocumentKinds
     public static DocumentKind? Find(string key) => All.FirstOrDefault(kind => kind.Key == key);
 
     /// <summary>车主确认的字段 → 车辆或车主资料。字段格式不对时返回错误，不写入。</summary>
+    /// <summary>证书类型规范成 COF / WOF（车主手动改时可能写全称或小写）；认不出为 null。</summary>
+    public static string? FitnessType(string? text)
+    {
+        var t = (text ?? "").Trim().ToUpperInvariant();
+        return t.Contains("COF") || t.Contains("CERTIFICATE") ? "COF" : t.Contains("WOF") || t.Contains("WARRANT") ? "WOF" : null;
+    }
+
     public static string? Apply(DocumentKind kind, IReadOnlyDictionary<string, string?> fields, Car? car, User owner)
     {
         var values = new FieldValues(kind, fields);
@@ -165,6 +174,7 @@ public static class DocumentKinds
                 break;
             case "wof":
                 car!.WofExpiry = values.Date("wofExpiry");
+                car.FitnessType = FitnessType(values.Raw("certificate")) ?? car.FitnessType;
                 break;
             case "ruc":
                 car!.RucUntilKm = values.Int("rucUntilKm");
@@ -251,7 +261,7 @@ public static class DocumentKinds
 
         public string? Error { get; }
 
-        private string? Raw(string key) =>
+        public string? Raw(string key) =>
             _fields.TryGetValue(key, out var value) && !string.IsNullOrWhiteSpace(value) ? value.Trim() : null;
 
         public string? Text(string key) => Raw(key);

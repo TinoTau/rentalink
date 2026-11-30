@@ -106,6 +106,7 @@ public static class DemoDataSeeder
                 car.ColorNameEn = "Pearl white";
                 car.RegoExpiry = new DateOnly(2027, 1, 6);
                 car.WofExpiry = new DateOnly(2027, 4, 30);
+                car.FitnessType = "COF";
                 car.OdometerKm = 263_114;
                 car.OdometerReadOn = new DateOnly(2026, 11, 29);
                 Terms(car);
@@ -121,6 +122,7 @@ public static class DemoDataSeeder
                 car.ColorNameEn = "Pearl white";
                 car.RegoExpiry = new DateOnly(2027, 6, 23);
                 car.WofExpiry = new DateOnly(2027, 4, 30);
+                car.FitnessType = "COF";
                 car.OdometerKm = 155_298;
                 car.OdometerReadOn = new DateOnly(2026, 11, 30);
                 Terms(car);
@@ -218,7 +220,7 @@ public static class DemoDataSeeder
         ["alphard"] =
         [
             ("rego", new() { ["plate"] = "MQN586", ["make"] = "Toyota", ["model"] = "Alphard", ["regoExpiry"] = "2027-01-06" }, true, null),
-            ("wof", new() { ["wofExpiry"] = "2027-04-30", ["plate"] = null }, true, null),
+            ("wof", new() { ["certificate"] = "COF", ["wofExpiry"] = "2027-04-30", ["plate"] = null }, true, null),
             ("dashboard", new() { ["odometerKm"] = "263114", ["warnings"] = "无" }, true, null),
             ("service", new() { ["nextServiceDate"] = "2027-09-10", ["nextServiceKm"] = "265000" }, false,
                 "看不太清，已按最可能的读数填上，请对照实物核对：下次保养日期、下次保养里程（公里）。")
@@ -226,7 +228,7 @@ public static class DemoDataSeeder
         ["vellfire"] =
         [
             ("rego", new() { ["plate"] = "QYS203", ["make"] = "Toyota", ["model"] = "Vellfire", ["regoExpiry"] = "2027-06-23" }, true, null),
-            ("wof", new() { ["wofExpiry"] = "2027-04-30", ["plate"] = null }, true, null),
+            ("wof", new() { ["certificate"] = "COF", ["wofExpiry"] = "2027-04-30", ["plate"] = null }, true, null),
             ("dashboard", new() { ["odometerKm"] = "155298", ["warnings"] = "无" }, true, null),
             ("service", new() { ["nextServiceDate"] = "2027-07-10", ["nextServiceKm"] = "158000" }, false,
                 "看不太清，已按最可能的读数填上，请对照实物核对：下次保养日期、下次保养里程（公里）。")

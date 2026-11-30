@@ -133,8 +133,8 @@ public sealed record CarDto(
     /// <summary>车辆证照（租户页「车辆证照」）：都是车主拍照、AI 识别、车主确认过的；任何一项过期或缺失，车就不会出现在租户列表里。</summary>
     CarPapersDto Papers);
 
-/// <summary>Rego、WOF / COF 到期日，里程和读数日期（仪表盘照片），车主 TSL 到期日。保单到期日在 Insurance.Expiry。</summary>
-public sealed record CarPapersDto(DateOnly? RegoExpiry, DateOnly? WofExpiry, int? OdometerKm, DateOnly? OdometerReadOn, DateOnly? TslExpiry);
+/// <summary>Rego、WOF / COF 到期日（FitnessType：WOF 或 COF，没读到为 null），里程和读数日期（仪表盘照片），车主 TSL 到期日。保单到期日在 Insurance.Expiry。</summary>
+public sealed record CarPapersDto(DateOnly? RegoExpiry, DateOnly? WofExpiry, int? OdometerKm, DateOnly? OdometerReadOn, DateOnly? TslExpiry, string? FitnessType);
 
 // ---------- 车主：车辆管理 ----------
 

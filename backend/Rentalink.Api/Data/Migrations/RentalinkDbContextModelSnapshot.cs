@@ -69,6 +69,10 @@ namespace Rentalink.Api.Data.Migrations
                         .HasColumnType("numeric")
                         .HasColumnName("extra_km_rate");
 
+                    b.Property<string>("FitnessType")
+                        .HasColumnType("text")
+                        .HasColumnName("fitness_type");
+
                     b.Property<int>("FreeCancelDays")
                         .HasColumnType("integer")
                         .HasColumnName("free_cancel_days");

@@ -77,6 +77,7 @@ export type CarPapersDto = {
     odometerKm: null | number;
     odometerReadOn: null | string;
     tslExpiry: null | string;
+    fitnessType: null | string;
 };
 
 export type CarPhotoDto = {
@@ -91,6 +92,11 @@ export type CarPhotoDto = {
         [key: string]: string;
     };
     createdAt: string;
+};
+
+export type ChangePasswordDto = {
+    current: string;
+    password: string;
 };
 
 export type ComplianceItemDto = {
@@ -633,6 +639,20 @@ export type PutApiAuthProfileResponses = {
 };
 
 export type PutApiAuthProfileResponse = PutApiAuthProfileResponses[keyof PutApiAuthProfileResponses];
+
+export type PutApiAuthPasswordData = {
+    body: ChangePasswordDto;
+    path?: never;
+    query?: never;
+    url: '/api/auth/password';
+};
+
+export type PutApiAuthPasswordResponses = {
+    /**
+     * OK
+     */
+    200: unknown;
+};
 
 export type GetApiCarsData = {
     body?: never;

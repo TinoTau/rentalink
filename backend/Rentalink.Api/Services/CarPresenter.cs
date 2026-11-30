@@ -88,7 +88,7 @@ public sealed class CarPresenter(RentalinkDbContext db)
             car.TourNodes.Select(n => Node(car, n)).ToList(),
             car.TourVersion,
             new OwnerDto(owner.Name, owner.FullName, owner.TradingName, owner.TslNumber, owner.Address, owner.Phone, owner.Email),
-            new CarPapersDto(car.RegoExpiry, car.WofExpiry, car.OdometerKm, car.OdometerReadOn, owner.TslExpiry));
+            new CarPapersDto(car.RegoExpiry, car.WofExpiry, car.OdometerKm, car.OdometerReadOn, owner.TslExpiry, car.FitnessType));
     }
 
     public static CarInputDto Input(Car car) => new()

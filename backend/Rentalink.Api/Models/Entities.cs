@@ -112,6 +112,8 @@ public class Car
 
     public DateOnly? RegoExpiry { get; set; }
     public DateOnly? WofExpiry { get; set; }
+    /// <summary>挡风玻璃上的是哪种：WOF（Warrant of Fitness）或 COF（Certificate of Fitness，出租车多数是这种）。AI 从标签读出；没读到为 null（显示「WOF / COF」）。</summary>
+    public string? FitnessType { get; set; }
     /// <summary>柴油车的 RUC 有效到多少公里；汽油车为空。</summary>
     public int? RucUntilKm { get; set; }
     public int? OdometerKm { get; set; }

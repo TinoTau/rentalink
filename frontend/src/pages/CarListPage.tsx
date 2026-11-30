@@ -47,7 +47,7 @@ export function CarListPage() {
                 <span>{term(c.fuel)}</span><span>{term(c.drive)}</span>
               </div>
               <div className="meta">
-                <span className="tag ok">{t('WOF / Rego / 保单有效', 'WOF / rego / insurance valid')}</span>
+                <span className="tag ok">{t(`${c.papers.fitnessType ?? 'WOF / COF'} / Rego / 保单有效`, `${c.papers.fitnessType ?? 'WOF / COF'} / rego / insurance valid`)}</span>
                 <span className="tag">{t(`${placeName(c.pickups[0], lang)}取车`, `Pick up in ${placeName(c.pickups[0], lang)}`)}</span>
                 {c.snowChains && <span className="tag">{t('配雪链', 'Snow chains')}</span>}
               </div>

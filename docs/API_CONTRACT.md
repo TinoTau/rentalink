@@ -44,7 +44,7 @@ GET /api/cars/{carId}/tour/{nodeId}?v=        漫游机位全景图（地址带�
 GET /api/cars/{carId}/tour/{nodeId}/depth?v=  机位深度图（PNG，毫米：红 = 高 8 位，绿 = 低 8 位）
 ```
 
-`CarDto`：基本参数、价格规则、`kmIncluded {zh, en}`、`pickups / returns [{zh, en, fee}]`、`rules[]`、`insurance`（含 `pdf`：保单是 PDF 时为地址，否则 null；`pages`）、`photos[]`（8 个外观角度，按角度顺序，不含仪表盘）、`tour[]`（机位：id、label、src、depth（深度图地址，旧数据为 null）、position [x 右, y 下, z 前]、lowLight、personYaw（拍摄者在全景里的方位角，度，车头 0、右为正；没有为 null），车头在前）、`tourVersion`、`owner`（合同用：name、fullName、tradingName、tsl、address、phone、email）、`papers`（regoExpiry、wofExpiry、odometerKm、odometerReadOn、tslExpiry：车辆证照，租户页显示；保单到期日在 insurance.expiry）。
+`CarDto`：基本参数、价格规则、`kmIncluded {zh, en}`、`pickups / returns [{zh, en, fee}]`、`rules[]`、`insurance`（含 `pdf`：保单是 PDF 时为地址，否则 null；`pages`）、`photos[]`（8 个外观角度，按角度顺序，不含仪表盘）、`tour[]`（机位：id、label、src、depth（深度图地址，旧数据为 null）、position [x 右, y 下, z 前]、lowLight、personYaw（拍摄者在全景里的方位角，度，车头 0、右为正；没有为 null），车头在前）、`tourVersion`、`owner`（合同用：name、fullName、tradingName、tsl、address、phone、email）、`papers`（regoExpiry、wofExpiry、fitnessType（WOF / COF / null）、odometerKm、odometerReadOn、tslExpiry：车辆证照，租户页显示；保单到期日在 insurance.expiry）。
 
 ## 3. 车主：车辆和登记资料
 
