@@ -1,91 +1,58 @@
-// 前端用到的业务模型。第一版没有后端，数据来自 src/data/sampleCars.ts。
+// 接口数据的类型由后端 OpenAPI 生成（src/api/generated/，npm run api:types），这里只起别名，不手写第二套。
+// 下面另有几样纯前端的视图模型：租赁意向表单、检查结果、全景查看器的输入。
+import type {
+  CarDto,
+  CarPhotoDto,
+  ComplianceItemDto,
+  DocumentDto,
+  DocumentKindDto,
+  HandoverDto,
+  InsuranceDto,
+  OwnerCarDto,
+  OwnerCarSummaryDto,
+  OwnerDto,
+  PhotoAngleDto,
+  PlaceDto,
+  RegistrationGuideDto,
+  SessionUserDto,
+  TourCaptureDto,
+  TourNodeDto,
+  TourStateDto,
+  LicenceUploadDto,
+  RentalRequestDto,
+  RentalRequestSummaryDto,
+  RenterDto,
+  RenterSummaryDto,
+  RenterRecordDto,
+  NewRenterRecordDto,
+} from './api/generated'
 
-export type Owner = {
-  id: string
-  name: string // 页面上显示的称呼
-  fullName: string // 合同第 1 节的法定全名
-  tradingName: string
-  tsl: string // Transport Service Licence 编号
-  address: string
-  phone: string
-  email: string
-}
-
-export type InsuranceSummary = {
-  insurer: string
-  policyRef: string
-  coverType: string
-  coversHire: boolean // 是否承保有偿出租用途，不承保的车不能上架
-  cover: string
-  excess: number // 基本免赔额（NZD / 次）
-  extraExcess: string | null // 附加免赔，如 25 岁以下加收；null 表示没有
-  extraExcessEn: string | null // 合同用的英文写法
-  drivers: string
-  exclusions: string[]
-  pdf: string // 保单原文 PDF 的地址
-  pages: { use: number; excess: number; drivers: number; exclusions: number }
-}
-
-// 车内全景里的功能说明点。yaw / pitch 是角度：yaw 0 为正前方、向右为正；pitch 向上为正。
-// 只标功能，不标损伤（拍摄条件下划痕分辨不了）。
-export type PanoramaSpot = { yaw: number; pitch: number; text: string }
-
-// 漫游箭头：从这个机位走到另一个机位（to 为全景 id）。yaw 为目标所在方向（度），pitch 为箭头画在地上的位置。
-// 同一组漫游的全景必须已对齐到同一个「前方」（yaw 0 = 车头方向），走动时朝向才不会跳。
-export type PanoramaLink = { to: string; yaw: number; pitch?: number; label: string }
-
-// kind：image 为全景照片（JPG），video 为全景视频（MP4，H.264）。都必须是 2:1 等距柱状投影。
-// hiddenTab：只能通过漫游箭头走到的机位，不单独显示成标签。
-export type Panorama = {
-  id: string
-  label: string
-  kind: 'image' | 'video'
-  src: string
-  spots: PanoramaSpot[]
-  links?: PanoramaLink[]
-  hiddenTab?: true
-  place?: string // 漫游里显示「现在在：…」用的位置名；不填就用 label
-}
-
-export type Photo = { src: string; label: string }
-
-export type Place = { zh: string; en: string; fee: number } // fee：异地还车费，0 表示不收
+/** 租户能看到的车都有保单（没有保单不能上架），所以这里 insurance 不为空。 */
+export type Car = Omit<CarDto, 'insurance'> & { insurance: InsuranceDto }
+export type LicenceUpload = LicenceUploadDto
+export type RentalRequest = RentalRequestDto
+export type RentalRequestSummary = RentalRequestSummaryDto
+export type Renter = RenterDto
+export type RenterSummary = RenterSummaryDto
+export type RenterRecord = RenterRecordDto
+export type NewRenterRecord = NewRenterRecordDto
+export type Owner = OwnerDto
+export type Place = PlaceDto
+export type Photo = CarPhotoDto
+export type TourNode = TourNodeDto
+export type SessionUser = SessionUserDto
+export type OwnerCar = OwnerCarDto
+export type OwnerCarSummary = OwnerCarSummaryDto
+export type ComplianceItem = ComplianceItemDto
+export type CarDocument = DocumentDto
+export type DocumentKind = DocumentKindDto
+export type PhotoAngle = PhotoAngleDto
+export type RegistrationGuide = RegistrationGuideDto
+export type Handover = HandoverDto
+export type TourState = TourStateDto
+export type TourCapture = TourCaptureDto
 
 export type CarType = 'SUV' | 'MPV' | '小型车'
-
-export type Car = {
-  id: string
-  ownerId: string
-  name: string
-  make: string
-  model: string
-  year: number
-  plate: string
-  type: CarType
-  seats: number
-  bags: number
-  fuel: string
-  transmission: string
-  drive: string
-  color: string // 没有照片时，车辆示意图用的颜色
-  photos: Photo[] // 外观照片，第一张做列表封面；为空时显示示意图
-  panoramas: Panorama[] // 车内全景（车主用 Insta360 X5 拍），可以为空
-  dailyRate: number
-  minDays: number
-  minAge: number
-  minLicenceYears: number
-  kmIncluded: { zh: string; en: string }
-  extraKmRate: number
-  fuelRule: string
-  bond: number
-  freeCancelDays: number
-  pickups: Place[]
-  returns: Place[]
-  rules: string[]
-  snowChains: boolean
-  roadside: string
-  insurance: InsuranceSummary
-}
 
 // 租赁意向表单。日期用 YYYY-MM-DD，时间用 HH:mm，都是新西兰当地时间。
 export type IntentDraft = {
@@ -93,8 +60,8 @@ export type IntentDraft = {
   startTime: string
   end: string
   endTime: string
-  pickup: string // placeLabel(Place)
-  return: string // placeLabel(Place)
+  pickup: string // placeKey(Place)：地点英文名
+  return: string // placeKey(Place)
   passengers: number
   route: string
   hirerName: string
@@ -116,6 +83,13 @@ export type IntentDraft = {
   hasTranslation: boolean
   otherDrivers: string
   selfDriveOnly: boolean
+  /** 同意把驾照和租车信息提供给车主、用车情况在本网站车主之间共享。 */
+  consent: boolean
+  /** 拍驾照后服务器给的申请 id 和凭据（租户不登录）；提交后得到编号。 */
+  requestId: string
+  secret: string
+  licence: LicenceUploadDto | null
+  reference: string
 }
 
 export type CheckLevel = 'ok' | 'warn' | 'bad'

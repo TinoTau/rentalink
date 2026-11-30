@@ -2,7 +2,7 @@
 node_modules/
 frontend/dist/
 
-# .NET（后端计划用 ASP.NET Core）
+# .NET
 **/bin/
 **/obj/
 *.user
@@ -15,23 +15,29 @@ artifacts/
 .idea/
 .vscode/*
 
-# Local secrets (API keys for Claude / OpenAI / CarJam)
+# 本机密钥（AI 密钥等），不提交
 .env
 .env.*
 !.env.example
+*.key
 
-# Uploaded photos, videos, policies and contracts
-uploads/
+# 上传的照片、视频、保单和生成的全景
 App_Data/
+
+# 车主本人资料（电话、地址、TSL 证书）：仓库是公开的，只放本机
+test-assets/private/
+
+# Python
+__pycache__/
 
 # OS
 .DS_Store
 Thumbs.db
 *.log
 
-# 测试用的实拍素材（可能拍到人），不提交
-frontend/public/samples/**/*-test.*
+# 深度模型（约 390 MB，自动下载）
+.models/
 
-# 媒体服务运行时数据（上传的视频、生成的漫游）
-media-service/storage/
-__pycache__/
+# 部署：本机导出的数据
+rentalink-db.sql
+rentalink-files.tgz

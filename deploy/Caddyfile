@@ -1,0 +1,30 @@
+# DOMAIN 来自 deploy/.env（例如 rentalink.co.nz）。域名解析到这台服务器后，Caddy 自动申请、续期 HTTPS 证书。
+{$DOMAIN} {
+	encode zstd gzip
+
+	# API：车内全景视频可达几 GB，上传慢时给足时间；Caddy 会带上访客 IP（X-Forwarded-For）和 https
+	handle /api/* {
+		reverse_proxy api:8080 {
+			transport http {
+				read_timeout 2h
+				write_timeout 2h
+			}
+		}
+	}
+
+	# 网页：打包后的文件名带哈希，可以长期缓存；其他路径都回到 index.html（前端路由）
+	handle {
+		root * /srv
+		@assets path /assets/*
+		header @assets Cache-Control "public, max-age=31536000, immutable"
+		try_files {path} /index.html
+		file_server
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+}

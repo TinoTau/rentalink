@@ -66,25 +66,35 @@ h2 { margin: 0 0 10px; font-size: 16px; font-weight: 600; }
 .pic img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .car-card .pic { align-items: stretch; }
 
-.gallery-strip { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
-.gallery-strip::-webkit-scrollbar { display: none; }
-.gallery-strip img { flex: 0 0 100%; width: 100%; aspect-ratio: 16 / 10; object-fit: cover; scroll-snap-align: start; user-select: none; }
-.gallery-tabs { display: flex; gap: 6px; padding: 10px 12px; }
+.gallery-frame { position: relative; overflow: hidden; touch-action: pan-y; cursor: grab; outline: none; }
+.gallery-frame.dragging { cursor: grabbing; }
+.gallery-frame:focus-visible { box-shadow: inset 0 0 0 2px var(--accent, #2563eb); }
+.gallery-track { display: flex; transition: transform .3s ease; will-change: transform; }
+.gallery-frame.dragging .gallery-track { transition: none; }
+.gallery-track img { flex: 0 0 100%; width: 100%; aspect-ratio: 16 / 10; object-fit: cover; user-select: none; -webkit-user-drag: none; pointer-events: none; }
+.gallery-arrow { position: absolute; top: 50%; transform: translateY(-50%); width: 40px; height: 40px; border-radius: 50%; border: none; background: rgba(0,0,0,.42); color: #fff; font-size: 26px; line-height: 1; cursor: pointer; display: grid; place-items: center; padding: 0 0 3px; }
+.gallery-arrow:hover { background: rgba(0,0,0,.6); }
+.gallery-arrow.prev { left: 10px; }
+.gallery-arrow.next { right: 10px; }
+.gallery-count { position: absolute; right: 10px; bottom: 10px; padding: 3px 9px; border-radius: 999px; background: rgba(0,0,0,.5); color: #fff; font-size: 12px; pointer-events: none; }
+.gallery-tabs { display: flex; gap: 6px; padding: 10px 12px; overflow-x: auto; scrollbar-width: none; }
+.gallery-tabs .chip { flex: none; }
 
-.pano { width: 100%; height: min(62vw, 420px); border-radius: 12px; overflow: hidden; background: #262626; touch-action: none; }
-.pano-tabs { margin-top: 8px; }
-.pano-spot {
-  display: grid; place-items: center; width: 32px; height: 32px;
-  border: 2px solid #fff; border-radius: 50%; background: var(--blue); color: #fff;
-  font: 700 15px/1 Georgia, serif; box-shadow: 0 2px 8px rgb(0 0 0 / 35%); cursor: pointer;
-}
-.psv-tooltip-content { font-size: 14px; line-height: 1.5; }
-.pano-link {
-  display: grid; place-items: center; width: 48px; height: 48px;
-  border: 2px solid rgb(255 255 255 / 90%); border-radius: 50%; background: rgb(0 0 0 / 35%);
-  box-shadow: 0 2px 10px rgb(0 0 0 / 35%); cursor: pointer;
-}
-.pano-link svg { width: 26px; height: 26px; fill: #fff; }
+/* 车内漫游（WalkViewer）：画面满宽，小地图浮在左下角，全屏按钮在右下角 */
+.walk { position: relative; width: 100%; height: min(75vw, 460px); min-height: 300px; border-radius: 12px; overflow: hidden; background: #111; touch-action: none; user-select: none; -webkit-user-select: none; outline: none; }
+.walk:fullscreen { border-radius: 0; height: 100%; }
+.walk canvas { display: block; width: 100%; height: 100%; cursor: grab; }
+.walk canvas.dragging { cursor: grabbing; }
+.walk-loading { position: absolute; inset: 0; display: grid; place-items: center; color: #fff; background: #111; font-size: 14px; }
+.walk-hint { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); padding: 4px 12px; border-radius: 999px; background: rgb(0 0 0 / 55%); color: #fff; font-size: 12px; white-space: nowrap; pointer-events: none; transition: opacity .6s; }
+.walk-hint.gone { opacity: 0; }
+.walk-map { position: absolute; left: 10px; bottom: 10px; width: 76px; padding: 6px; border-radius: 12px; background: rgb(0 0 0 / 55%); cursor: pointer; }
+.walk-map svg { display: block; width: 100%; height: auto; max-height: 150px; }
+.walk-map .floor { fill: rgb(255 255 255 / 10%); stroke: rgb(255 255 255 / 55%); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.walk-map .shot { fill: rgb(255 255 255 / 65%); }
+.walk-map .me { fill: var(--blue); stroke: #fff; stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.walk-map .cone { fill: rgb(22 119 255 / 50%); }
+.walk-fs { position: absolute; right: 10px; bottom: 10px; width: 40px; height: 40px; border: 0; border-radius: 12px; background: rgb(0 0 0 / 55%); color: #fff; font-size: 17px; cursor: pointer; }
 .pano-hint { margin-top: 6px; }
 
 .hint-list { margin-bottom: 12px; color: #595959; font-size: 13px; }
@@ -185,3 +195,131 @@ textarea { min-height: 64px; margin-top: 8px; resize: vertical; }
   .grid { grid-template-columns: minmax(0, 1fr); }
   .head h1 { font-size: 20px; }
 }
+
+/* 车主页面 */
+.section-title { margin: 8px 2px 0; font-size: 15px; color: #595959; }
+.owner-car { display: block; color: inherit; text-decoration: none; }
+.owner-car .hint { margin-top: 4px; }
+.link-flag { display: block; margin-top: 6px; text-decoration: none; }
+.tag.warn { background: #fff7e6; color: #ad4e00; }
+.tag.bad { background: #fff1f0; color: var(--red); }
+.btn.disabled, .btn:disabled { opacity: .6; pointer-events: none; }
+.doc .specs, .doc .doc-form, .doc .bar { margin-top: 10px; }
+.doc .doc-form .flag { margin-bottom: 8px; }
+.pre { white-space: pre-line; }
+form.card { gap: 10px; }
+
+/* 引导拍照 */
+.capture { display: flex; flex-direction: column; gap: 10px; }
+.angle-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 6px; }
+.angle {
+  display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 4px;
+  border: 1px solid var(--line); border-radius: 12px; background: #fff; font: inherit; font-size: 12px; color: #262626; cursor: pointer;
+}
+.angle.on { border-color: #262626; }
+.angle small { color: var(--sub); }
+.angle.pass small, .angle.unchecked small { color: #0958d9; }
+.angle.retake small { color: var(--red); }
+.outline-sm, .outline-lg, .outline-guide { fill: none; stroke-linejoin: round; }
+.outline-sm { width: 64px; height: 48px; stroke: #8c8c8c; stroke-width: 1.5; }
+.outline-sm .glass, .outline-lg .glass { stroke: #b5b5b5; }
+.frame { display: grid; place-items: center; margin: 10px 0; aspect-ratio: 4 / 3; border-radius: 12px; background: #f5f5f5; overflow: hidden; }
+.frame img { width: 100%; height: 100%; object-fit: cover; }
+.outline-lg { width: 100%; height: 100%; stroke: #8c8c8c; stroke-width: 1.5; stroke-dasharray: 6 4; }
+.camera { position: fixed; inset: 0; z-index: 40; background: #000; }
+.camera video { width: 100%; height: 100%; object-fit: cover; }
+.outline-guide { position: absolute; inset: 0; width: 100%; height: 100%; stroke: #fff; stroke-width: 2; stroke-dasharray: 9 6; filter: drop-shadow(0 0 2px rgb(0 0 0 / 70%)); pointer-events: none; }
+.outline-guide .glass { stroke: #9fd8ff; stroke-width: 1.5; }
+.outline-guide .wheel { stroke: #ffd27a; }
+.camera-rotate { position: absolute; left: 24px; right: 24px; top: 50%; transform: translateY(-50%); padding: 14px 16px; border-radius: 12px; background: rgb(0 0 0 / 70%); color: #fff; text-align: center; font-size: 15px; line-height: 1.5; }
+.camera-rotate b { display: block; font-size: 28px; }
+.camera-top { position: absolute; top: 0; left: 0; right: 0; display: flex; flex-direction: column; gap: 2px; padding: calc(12px + env(safe-area-inset-top)) 16px 12px; background: linear-gradient(rgb(0 0 0 / 60%), transparent); color: #fff; font-size: 13px; }
+.camera-error { position: absolute; left: 16px; right: 16px; top: 40%; }
+.camera-bar { position: absolute; left: 0; right: 0; bottom: 0; display: flex; justify-content: space-between; align-items: center; padding: 16px 24px calc(20px + env(safe-area-inset-bottom)); }
+.shutter { width: 68px; height: 68px; border: 4px solid #fff; border-radius: 50%; background: rgb(255 255 255 / 30%); cursor: pointer; }
+.compare { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.compare figure { margin: 0; }
+.compare img, .compare .empty { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 8px; background: #f5f5f5; }
+.compare .empty { display: grid; place-items: center; color: var(--sub); }
+.compare figcaption { font-size: 12px; color: var(--sub); }
+.chip.lang { min-width: 48px; font-weight: 600; }
+
+.capture-list li { padding: 10px 0; border-top: 1px solid var(--line); }
+.capture-list li:first-child { border-top: 0; padding-top: 0; }
+.capture-list .chip { margin-top: 6px; }
+
+/* 登记资料：必填项没读出来时标红，提示车主重拍或手动填写 */
+.doc-form .need { color: var(--bad, #b3261e); }
+.doc-form .field.missing input { border-color: var(--bad, #b3261e); background: #fff6f5; }
+
+/* 交接对照：仪表盘读数 */
+.dash-compare { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 14px; }
+.dash-compare th, .dash-compare td { padding: 6px 8px; text-align: left; border-bottom: 1px solid var(--line, #e5e5e5); }
+.dash-compare td.warn { color: #9a5b00; font-weight: 600; }
+.dash-compare .bad { color: #b3261e; }
+
+/* 车内全景：每段拍摄的位置（AI 认的，车主可改） */
+.zone-pick { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--sub); }
+.zone-pick select { padding: 4px 8px; }
+
+/* 交接：油量确认（E 到 F 九格） */
+.fuel-pick { margin: 10px 0; }
+.fuel-scale { display: grid; grid-template-columns: repeat(9, 1fr); gap: 4px; margin: 8px 0 4px; }
+.fuel-scale button { height: 34px; border: 1px solid var(--line, #ddd); border-radius: 6px; background: var(--card, #fff); font-size: 13px; color: var(--sub, #666); cursor: pointer; }
+.fuel-scale button.on { background: #1f6feb; border-color: #1f6feb; color: #fff; font-weight: 600; }
+
+/* 车内全景提醒：文字 + 「查看」直接走到那个机位、转到拍摄者原来的方向 */
+.tour-warning { display: flex; gap: 10px; align-items: flex-start; justify-content: space-between; }
+.tour-warning .chip { flex: none; }
+
+/* 车主：车辆列表带缩略图；车辆页里直接显示外观照片和车内漫游 */
+.owner-car.with-thumb { display: flex; gap: 14px; align-items: center; }
+.owner-thumb { flex: none; width: 132px; aspect-ratio: 16 / 10; object-fit: cover; border-radius: 10px; background: #eef1f5; }
+.owner-thumb.empty { display: grid; place-items: center; font-size: 12px; color: var(--muted, #888); }
+.owner-car-body { flex: 1; min-width: 0; }
+.owner-car-body .meta + .meta { margin-top: 4px; }
+.owner-media { display: grid; gap: 10px; }
+.owner-media .gallery { margin: 0; box-shadow: none; border: 1px solid #e6e8ec; overflow: hidden; }
+.owner-media .walk { border-radius: 12px; overflow: hidden; }
+.owner-media > .btn { justify-self: start; }
+@media (max-width: 560px) { .owner-thumb { width: 96px; } }
+.gallery-track img { background: #eef1f5; }
+.gallery-missing { flex: 0 0 100%; aspect-ratio: 16 / 10; display: grid; place-items: center; padding: 20px; text-align: center; background: #eef1f5; color: #595959; font-size: 14px; }
+.plate { font-family: ui-monospace, Menlo, Consolas, monospace; letter-spacing: 1px; font-weight: 600; }
+
+/* 租赁意向：驾照正反面 */
+.licence-shots { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 8px 0; }
+.licence-shot { position: relative; display: grid; place-items: center; aspect-ratio: 85.6 / 54; border: 2px dashed #c9ced6; border-radius: 12px; cursor: pointer; overflow: hidden; background: #f7f8fa; }
+.licence-shot.has { border-style: solid; border-color: #e6e8ec; }
+.licence-shot img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.licence-shot > span:not(.licence-plus):not(.licence-pdf) { position: absolute; left: 8px; bottom: 8px; padding: 2px 8px; border-radius: 999px; background: rgba(0,0,0,.55); color: #fff; font-size: 12px; }
+.licence-plus { font-size: 34px; color: #9aa1ab; line-height: 1; }
+
+/* 车主：租车申请、租户库 */
+.group-title { font-size: 15px; margin: 18px 4px 8px; }
+.request-row .meta { flex-wrap: wrap; }
+.licence-compare { display: grid; gap: 0; margin: 10px 0; font-size: 14px; }
+.compare-head, .compare-row { display: grid; grid-template-columns: 9em 1fr 1fr; gap: 10px; padding: 7px 0; border-bottom: 1px solid #f0f0f0; }
+.compare-head { color: var(--muted, #888); font-size: 12px; }
+.compare-row > span:first-child { color: var(--muted, #888); }
+.search { width: 100%; padding: 10px 12px; border: 1px solid #d9d9d9; border-radius: 10px; margin-bottom: 10px; font: inherit; }
+.record-form { display: grid; gap: 10px; }
+.record-grid { display: grid; grid-template-columns: 8em 1fr; gap: 8px 12px; align-items: center; }
+.seg { display: flex; flex-wrap: wrap; gap: 6px; }
+.seg .chip.on { background: #1f1f1f; color: #fff; border-color: #1f1f1f; }
+.seg.stars .chip { min-width: 36px; justify-content: center; }
+.seg.stars .chip.on { background: #faad14; border-color: #faad14; }
+.record-row { padding: 10px 0; border-bottom: 1px solid #f0f0f0; }
+.record-row:last-child { border-bottom: none; }
+.record-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.record-note { margin: 6px 0 0; white-space: pre-wrap; }
+.tag.level-ok { background: #f6ffed; color: #389e0d; }
+.tag.level-warn { background: #fff7e6; color: #ad4e00; }
+.tag.level-bad { background: #fff1f0; color: var(--red); }
+button.link { background: none; border: none; padding: 0; color: var(--red); cursor: pointer; font: inherit; }
+@media (max-width: 560px) { .compare-head, .compare-row { grid-template-columns: 6.5em 1fr 1fr; font-size: 13px; } }
+.licence-pdf { display: grid; place-items: center; gap: 4px; font-weight: 700; color: #cf1322; font-size: 22px; padding: 8px; text-align: center; }
+.licence-pdf small { font-size: 11px; color: #595959; font-weight: 400; word-break: break-all; }
+.licence-remove { position: absolute; top: 6px; right: 6px; width: 26px; height: 26px; border-radius: 50%; border: none; background: rgba(0,0,0,.55); color: #fff; font-size: 16px; cursor: pointer; line-height: 1; }
+a.licence-shot { text-decoration: none; }
+.possible-renter { display: grid; gap: 6px; padding: 8px 0; border-top: 1px dashed #e6e8ec; }

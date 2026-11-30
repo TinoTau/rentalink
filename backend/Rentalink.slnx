@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="Rentalink.Api/Rentalink.Api.csproj" />
+  <Project Path="Rentalink.Api.Tests/Rentalink.Api.Tests.csproj" />
+</Solution>

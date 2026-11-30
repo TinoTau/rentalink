@@ -1,11 +1,13 @@
-"""生成示例保单 PDF（虚构的保险公司和条款，每页都标 SAMPLE），用于测试保单链接和以后的 AI 保单解读。
+"""生成模拟保单 PDF（虚构的保险公司和条款，每页都标 SIMULATED），车主还没有真实保单时给演示数据用。
 
 页码固定：第 2 页用途（是否承保出租）、第 4 页免赔额、第 5 页驾驶人要求、第 7 页除外条款，
-和 frontend/src/data/sampleCars.ts 里 insurance.pages 一致。
+和 DemoDataSeeder 里 insurance.pages 一致。
 
 另外生成一份「只承保私人用途」的保单（test-assets/policies/），用来测试「不承保出租 → 不能上架」。
 
-用法：python make_policies.py <前端 public/samples 目录> <test-assets 目录>
+有 test-assets/private/owner.json（车主本人资料，不提交）时，另外生成写了车主真名的本机版到 test-assets/private/policies/。
+
+用法：python make_policies.py <test-assets/samples 目录> <test-assets 目录>
 依赖：reportlab
 """
 import sys
@@ -23,36 +25,25 @@ for name, file in (('Body', 'DejaVuSans.ttf'), ('Bold', 'DejaVuSans-Bold.ttf')):
     except Exception:  # 没有 DejaVu 字体时用内置 Helvetica
         pdfmetrics.registerFont(TTFont(name, '/usr/share/fonts/truetype/dejavu/' + file))
 
+COMMON = dict(insured='Owner (placeholder)', tsl='SAMPLE-0000000', period=('01/10/2026', '30/09/2027'), hire=True,
+              excess='$3,000', extra='Additional $1,000 where the driver is under 25 years of age.',
+              drivers=['Aged 21 years or over.', 'Held a full licence for at least 2 years.',
+                       'Overseas licences accepted with an NZTA-approved English translation or International Driving Permit.'],
+              cover='$20,000,000',
+              exclusions=['Driving on unsealed (gravel) roads, and on Skippers Road and other roads named in the operator agreement.',
+                          'Driving on beaches or riverbeds.',
+                          'Loss or damage while the vehicle is on a ferry or in transit by sea.',
+                          'Any driver not recorded on the rental agreement.',
+                          'Any driver under the influence of alcohol or drugs above legal limits.'])
+
+# 两台真实的车（alphard、vellfire）还没有真实保单：这里是模拟的，保险公司、保单号、VIN、保费都是虚构的
 POLICIES = {
-    'rav4': dict(ref='POL-SAMPLE-01', insured='Sample Owner One', tsl='SAMPLE-1234567', vehicle='2019 Toyota RAV4 AWD', plate='SAMPLE1',
-                 vin='JTMSAMPLE0RAV40001', period=('01/06/2026', '31/05/2027'), premium='$2,480.00', hire=True,
-                 excess='$2,000', extra='Additional $1,000 where the driver is under 25 years of age.',
-                 drivers=['Aged 21 years or over.', 'Held a full licence for at least 1 year.',
-                          'Overseas licences accepted with an NZTA-approved English translation or International Driving Permit.'],
-                 cover='$20,000,000',
-                 exclusions=['Driving on unsealed (gravel) roads, and on Skippers Road and other roads named in the operator agreement.',
-                             'Loss or damage while the vehicle is on a ferry or in transit by sea.',
-                             'Any driver not recorded on the rental agreement.',
-                             'Any driver under the influence of alcohol or drugs above legal limits.']),
-    'estima': dict(ref='POL-SAMPLE-02', insured='Sample Owner Amy', tsl='SAMPLE-2345678', vehicle='2016 Toyota Estima Hybrid', plate='SAMPLE2',
-                   vin='JTMSAMPLE0EST00002', period=('16/01/2026', '15/01/2027'), premium='$2,910.00', hire=True,
-                   excess='$3,000', extra=None,
-                   drivers=['Aged 25 years or over.', 'Held a full licence for at least 2 years.'],
-                   cover='$20,000,000',
-                   exclusions=['Driving on any unsealed road.', 'Driving on snow or ice without snow chains fitted.',
-                               'Loss or damage while the vehicle is on a ferry or in transit by sea.',
-                               'Any driver under the influence of alcohol or drugs above legal limits.']),
-    'aqua': dict(ref='POL-SAMPLE-03', insured='Sample Owner Ben', tsl='SAMPLE-3456789', vehicle='2018 Toyota Aqua Hybrid', plate='SAMPLE3',
-                 vin='JTMSAMPLE0AQU00003', period=('01/09/2026', '31/08/2027'), premium='$1,620.00', hire=True,
-                 excess='$1,500', extra='Additional $500 where the driver is under 25 years of age.',
-                 drivers=['Aged 21 years or over.', 'Held a full licence for at least 1 year.'],
-                 cover='$10,000,000',
-                 exclusions=['Driving on unsealed roads.', 'Loss or damage while the vehicle is on a ferry or in transit by sea.',
-                             'Any driver under the influence of alcohol or drugs above legal limits.']),
+    'alphard': dict(COMMON, ref='SIM-2026-0001', vehicle='2010 Toyota Alphard V6', plate='MQN586', vin='(simulated)', premium='$2,950.00'),
+    'vellfire': dict(COMMON, ref='SIM-2026-0002', vehicle='2008 Toyota Vellfire', plate='QYS203', vin='(simulated)', premium='$2,780.00'),
 }
 
 # 只承保私人用途：用来测试「不承保出租」的拒绝流程
-PRIVATE_ONLY = dict(POLICIES['aqua'], ref='POL-SAMPLE-PRIVATE', hire=False, premium='$720.00')
+PRIVATE_ONLY = dict(POLICIES['vellfire'], ref='SIM-PRIVATE-ONLY', hire=False, premium='$980.00')
 
 W, H = A4
 M = 20 * mm
@@ -61,7 +52,7 @@ M = 20 * mm
 class Doc:
     def __init__(self, path, p):
         self.c = canvas.Canvas(str(path), pagesize=A4)
-        self.c.setTitle(f"Sample Insurer Ltd - Motor Vehicle Policy {p['ref']} (SAMPLE)")
+        self.c.setTitle(f"Sample Insurer Ltd - Motor Vehicle Policy {p['ref']} (SIMULATED)")
         self.p = p
         self.page = 0
 
@@ -75,7 +66,7 @@ class Doc:
         c.drawString(M, H - 14 * mm, 'Sample Insurer Ltd')
         c.setFont('Body', 9)
         c.drawString(M, H - 20 * mm, f"Commercial Motor Vehicle Policy · {self.p['ref']}")
-        c.drawRightString(W - M, H - 14 * mm, 'SAMPLE - FICTITIOUS - NOT AN INSURANCE CONTRACT')
+        c.drawRightString(W - M, H - 14 * mm, 'SIMULATED - FICTITIOUS - NOT AN INSURANCE CONTRACT')
         c.setFillColorRGB(0, 0, 0)
         c.setFont('Bold', 16)
         c.drawString(M, H - 42 * mm, title)
@@ -86,7 +77,7 @@ class Doc:
         c.setFont('Bold', 64)
         c.translate(W / 2, H / 2)
         c.rotate(35)
-        c.drawCentredString(0, 0, 'SAMPLE')
+        c.drawCentredString(0, 0, 'SIMULATED')
         c.restoreState()
 
     def para(self, text, bold=False, size=10.5, gap=4):
@@ -195,6 +186,13 @@ def main():
     for car, p in POLICIES.items():
         build(samples / car / 'policy.pdf', p)
     build(tests / 'policies' / 'private-use-only.pdf', PRIVATE_ONLY)
+    # 本机版：写车主真名和 TSL 编号（test-assets/private/，不提交）
+    owner = tests / 'private' / 'owner.json'
+    if owner.exists():
+        import json
+        me = json.loads(owner.read_text(encoding='utf-8'))
+        for car, p in POLICIES.items():
+            build(tests / 'private' / 'policies' / f'{car}.pdf', dict(p, insured=me['fullName'], tsl=me['tslNumber']))
 
 
 if __name__ == '__main__':

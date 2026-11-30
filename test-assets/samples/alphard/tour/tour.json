@@ -1,0 +1,60 @@
+{
+ "note": "实拍（Insta360 X5，2026-11-29，一台七座 MPV），由 tools/pano 的 build 生成：已去掉拍摄者、按车身转正。",
+ "nodes": [
+  {
+   "id": "front-right",
+   "label": "front_seats:right",
+   "file": "front-right.jpg",
+   "depth": "front-right-depth.png",
+   "position": [
+    0.3999,
+    0.04,
+    0.2319
+   ]
+  },
+  {
+   "id": "front-left",
+   "label": "front_seats:left",
+   "file": "front-left.jpg",
+   "depth": "front-left-depth.png",
+   "position": [
+    -0.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "id": "second-right",
+   "label": "second_row:right",
+   "file": "second-right.jpg",
+   "depth": "second-right-depth.png",
+   "position": [
+    -0.2274,
+    -0.1955,
+    -2.2467
+   ]
+  },
+  {
+   "id": "second-left",
+   "label": "second_row:left",
+   "file": "second-left.jpg",
+   "depth": "second-left-depth.png",
+   "position": [
+    -0.6006,
+    -0.1704,
+    -2.4129
+   ]
+  },
+  {
+   "id": "third",
+   "label": "third_row",
+   "file": "third.jpg",
+   "depth": "third-depth.png",
+   "position": [
+    -0.0233,
+    0.0195,
+    -4.19
+   ]
+  }
+ ]
+}

@@ -3,16 +3,22 @@
 .paper {
   position: absolute; top: 0; left: 0;
   display: flex; flex-direction: column;
-  width: 794px; height: 1123px; padding: 52px 56px 40px;
+  width: 794px; height: 1123px; padding: 44px 52px 34px;
   transform-origin: 0 0; background: #fff; color: #000;
-  font: 13px/1.6 Helvetica, Arial, 'DejaVu Sans', sans-serif;
+  font: 12.5px/1.45 'DejaVu Sans', Verdana, Arial, sans-serif; /* 模板用的 DejaVu Sans；没有就用 Verdana（字宽接近） */
 }
-.paper h3 { margin: 0; font-size: 26px; font-weight: 700; letter-spacing: .3px; }
-.paper h4 { margin: 12px 0 4px; font-size: 15px; font-weight: 700; }
-.paper p { margin: 0 0 4px; }
+.paper h3 { margin: 0; font-size: 22px; font-weight: 700; letter-spacing: .3px; }
+.paper h4 { margin: 10px 0 2px; font-size: 14px; font-weight: 700; }
+.paper p { margin: 0 0 1px; }
+/* 模板里的续写线（约 2/3 宽）和整行细横线 */
+.paper .cont { height: 19px; margin: 0 0 1px; }
+.paper .cont > span { display: block; width: 62%; height: 18px; border-bottom: 1px solid #000; }
+.paper .cont > span.fl { min-width: 0; padding: 0 4px; }
+.paper .line { height: 23px; border-bottom: 1px solid #666; display: flex; align-items: flex-end; }
+.paper .line > .fl { border-bottom: none; min-width: 0; }
 .paper .subt { margin: 2px 0 0; }
 .paper .small { font-size: 12px; }
-.paper .rule { margin: 10px 0 14px; border-top: 1.5px solid #000; }
+.paper .rule { margin: 8px 0 10px; border-top: 1.5px solid #000; }
 
 .fl { display: inline-block; min-width: 6em; padding: 0 4px; border-bottom: 1px solid #000; line-height: 1.25; color: #0040b0; }
 .fl.s { min-width: 3.5em; }

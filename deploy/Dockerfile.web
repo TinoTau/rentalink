@@ -1,0 +1,11 @@
+# 网页（React 构建后的静态文件）+ Caddy：自动申请 HTTPS 证书，/api 转给 API。构建上下文是仓库根目录。
+FROM node:22-alpine AS build
+WORKDIR /src
+COPY frontend/package.json frontend/package-lock.json ./
+RUN npm ci
+COPY frontend/ ./
+RUN npm run build
+
+FROM caddy:2-alpine
+COPY deploy/Caddyfile /etc/caddy/Caddyfile
+COPY --from=build /src/dist /srv

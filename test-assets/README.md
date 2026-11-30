@@ -1,8 +1,8 @@
 # 测试素材
 
-给还没做的功能准备的测试文件，都是生成的示意图，标了 SAMPLE · TEST ONLY。
+- `samples/<车辆>/`：演示数据（`cd backend/Rentalink.Api && dotnet run -- --seed-demo` 时复制进去）。两台真实的车：
+  - `alphard`（MQN586）、`vellfire`（QYS203）：`photos/` 外观 8 个角度、`docs/` Rego / COF / 仪表盘 / 保养贴纸照片、`tour/` 车内漫游（全景 + 深度 + 位置），都是实拍；
+  - `policy.pdf` 是模拟保单（还没有真实保单；虚构的保险公司，每页标了 SIMULATED）。
+- `policies/private-use-only.pdf`：只承保私人用途的模拟保单，用来试「不承保出租 → 不能上架」。
 
-- `registration/<车辆>/`：车主登记拍照识别用。`1-plate` 车牌、`2-rego-label` / `2-wof-label` 车窗标签、`3-dashboard` 仪表盘（里程、油量）、`4-door-placard` 门框铭牌（VIN、座位数、胎压）。图上的数据和 `frontend/src/data/sampleCars.ts` 一致，可以用来核对识别结果。
-- `policies/private-use-only.pdf`：只承保私人用途的保单，用来测试「不承保出租 → 不能上架」。
-
-重新生成见 `tools/sample-assets/README.md`。
+模拟保单的生成见 `tools/sample-assets/README.md`。

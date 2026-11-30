@@ -20,6 +20,6 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
 export function useToast(): (text: string) => void {
   const show = useContext(ToastContext)
-  if (!show) throw new Error('useToast 必须在 ToastProvider 里使用')
+  if (!show) throw new Error('useToast must be used inside ToastProvider')
   return show
 }

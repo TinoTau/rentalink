@@ -1,0 +1,64 @@
+# 服务器上运行 Rentalink：数据库、API、网页（Caddy，自动 HTTPS）。
+# 在仓库根目录运行：
+#   docker compose -f deploy/docker-compose.yml --env-file deploy/.env up -d --build
+# 只有网页的 80 / 443 端口对外开放；数据库和 API 只在 Docker 内网。
+name: rentalink
+
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: rentalink
+      POSTGRES_USER: rentalink
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?在 deploy/.env 里设置 POSTGRES_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U rentalink -d rentalink"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.api
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      ConnectionStrings__Default: Host=db;Port=5432;Database=rentalink;Username=rentalink;Password=${POSTGRES_PASSWORD}
+      Recognition__ApiKey: ${ANTHROPIC_API_KEY:-}
+      Recognition__Model: ${AI_MODEL:-claude-haiku-5-5}
+      Auth__InviteCode: ${INVITE_CODE:?在 deploy/.env 里设置 INVITE_CODE（车主注册邀请码）}
+    volumes:
+      - files:/data/files
+      - keys:/data/keys
+      - models:/data/models
+
+  web:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.web
+    restart: unless-stopped
+    depends_on:
+      - api
+    environment:
+      DOMAIN: ${DOMAIN:?在 deploy/.env 里设置 DOMAIN（网站域名）}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  pgdata:
+  files:
+  keys:
+  models:
+  caddy_data:
+  caddy_config:

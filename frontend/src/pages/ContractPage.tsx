@@ -1,37 +1,93 @@
-import { Link, Navigate, useParams } from 'react-router-dom'
-import { ContractSheets } from '../contract/ContractSheets'
+import { useState } from 'react'
+import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom'
+import { carsApi } from '../api/cars'
+import { ContractSheets, type ContractData } from '../contract/ContractSheets'
+import { downloadContractPdf } from '../contract/downloadPdf'
 import { PageHeader } from '../components/PageHeader'
 import { useToast } from '../components/toast'
-import { findCar, ownerOf } from '../data/sampleCars'
+import { useCar } from '../lib/useCar'
+import { useLoad } from '../lib/useLoad'
+import { Loading } from '../components/Loading'
+import { useLang } from '../i18n'
 import { useIntentDrafts } from '../intentDrafts'
 import { quote } from '../lib/eligibility'
+import type { Car, Owner } from '../types'
 
+// 租客的合同页。提交过的申请从服务器取（链接带 r = 申请 id、s = 凭据，刷新、换设备都能打开）；
+// 没提交的（例如刚填完还在页面里）用页面内存里的草稿。
 export function ContractPage() {
-  const car = findCar(useParams().carId)
+  const { carId = '' } = useParams()
+  const [params] = useSearchParams()
+  const { car, error } = useCar(carId)
   const drafts = useIntentDrafts()
-  const toast = useToast()
-  if (!car) return <Navigate to="/" replace />
+  const { t } = useLang()
+  const requestId = params.get('r')
+  const secret = params.get('s')
+  const { data: sent, error: sentError } = useLoad(
+    () => (requestId && secret ? carsApi.myRequest(carId, requestId, secret) : Promise.resolve(null)),
+    [carId, requestId, secret],
+  )
+
+  if (error) return <Navigate to="/" replace />
+  if (!car || (requestId && !sent && !sentError)) return <Loading />
+  if (sentError) return <div className="page"><main><div className="flag bad">{t('这个合同链接打不开（链接不完整或申请已删除）。', 'This agreement link can\'t be opened (incomplete link or the request was removed).')}</div></main></div>
+
   const draft = drafts.get(car.id)
+  const data: ContractData | undefined = sent ? { ...sent.intent, reference: sent.reference, translation: sent.translation, longTerm: sent.longTerm } : draft
   // 没有意向（例如刷新了页面）就回到意向页重新填写。
-  if (!draft) return <Navigate to={`/cars/${car.id}/intent`} replace />
-  const owner = ownerOf(car)
-  const q = quote(car, draft)
+  if (!data) return <Navigate to={`/cars/${car.id}/intent`} replace />
+  return (
+    <ContractView
+      car={car}
+      owner={car.owner}
+      d={data}
+      back={<Link className="chip" to={sent ? `/cars/${car.id}` : `/cars/${car.id}/intent`}>‹ {sent ? t('车辆', 'Car') : t('修改', 'Edit')}</Link>}
+      banner={sent && <div className="flag good">{t(
+        `申请已发给车主 ${car.owner.name}，编号 ${sent.reference}（${sent.statusText}）。车主看过后会用电话或邮件联系你。请收藏这个页面，以后可以再打开合同。`,
+        `Your request was sent to ${car.owner.name} (reference ${sent.reference}, ${sent.statusText}). The owner will contact you by phone or email. Bookmark this page to open the agreement again later.`,
+      )}</div>}
+    />
+  )
+}
+
+/** 合同预览 + 下载 PDF / 打印。租客和车主共用。 */
+export function ContractView({ car, owner, d, back, banner }: { car: Car; owner: Owner; d: ContractData; back: React.ReactNode; banner?: React.ReactNode }) {
+  const { t } = useLang()
+  const toast = useToast()
+  const [busy, setBusy] = useState(false)
+  const q = quote(car, d)
+  const fileName = `Rental-agreement-${d.reference || car.plate}.pdf`
+  const download = async () => {
+    setBusy(true)
+    try {
+      await downloadContractPdf(fileName)
+    } catch (err) {
+      toast(err instanceof Error ? err.message : String(err))
+    } finally {
+      setBusy(false)
+    }
+  }
 
   return (
     <div className="page">
       <PageHeader
-        title="租赁合同"
-        sub={`${car.name} · ${q.days} 天 · $${q.total.toLocaleString()} NZD`}
-        actions={<Link className="chip" to={`/cars/${car.id}/intent`}>‹ 修改</Link>}
+        title={t('租赁合同', 'Rental agreement')}
+        sub={`${car.name} · ${t(`${q.days} 天`, `${q.days} days`)} · $${q.total.toLocaleString()} NZD${d.reference ? ` · ${d.reference}` : ''}`}
+        actions={back}
       />
       <main>
-        <div className="flag warn">请打印全部 4 页带到取车点。签名、里程、油量、车况记录、驾照核验都在车主处当面填写，费用当面支付。</div>
+        {banner}
+        <div className="flag warn">{t(
+          '下载 PDF 打印全部 4 页，取车时双方当面签字。签名、日期、里程、油量、车况记录、驾照核验都留空当面填写，费用当面支付。',
+          'Download the PDF and print all 4 pages; both parties sign in person at pick-up. Signatures, dates, odometer, fuel, condition report and licence check are left blank to fill in person, and you pay in person.',
+        )}</div>
         <div className="bar">
-          <button className="btn" onClick={() => window.print()}>打印 / 存为 PDF</button>
-          <button className="btn ghost" onClick={() => toast(`第一版还没有后端：正式版会把意向和合同 PDF 发邮件给 ${owner.name}`)}>提交意向给车主</button>
+          <button className="btn" disabled={busy} onClick={download}>{busy ? t('正在生成 PDF…', 'Creating the PDF…') : t('下载 PDF', 'Download PDF')}</button>
+          <button className="btn ghost" onClick={() => window.print()}>{t('直接打印', 'Print')}</button>
+          <a className="btn ghost" href={`tel:${owner.phone}`}>{t(`联系车主 ${owner.phone}`, `Call the owner ${owner.phone}`)}</a>
         </div>
-        <ContractSheets car={car} owner={owner} d={draft} />
-        <p className="hint">蓝字是按你的意向和车辆资料预填的内容，打印出来是黑字。空白处留给当面填写。</p>
+        <ContractSheets car={car} owner={owner} d={d} />
+        <p className="hint">{t('蓝字是按申请和车辆资料预填的内容，PDF 和打印出来是黑字。空白处留给当面填写。', 'Blue text is pre-filled from the request and the car details; it is black in the PDF and on paper. Blanks are filled in person.')}</p>
       </main>
     </div>
   )

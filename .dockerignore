@@ -1,0 +1,15 @@
+# Docker 构建时不传这些（体积大或含个人资料、密钥）
+.git
+**/node_modules
+**/bin
+**/obj
+frontend/dist
+**/App_Data
+.models
+.env
+**/.env
+*.key
+test-assets
+memwatch
+**/__pycache__
+**/*.log

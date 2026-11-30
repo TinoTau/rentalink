@@ -1,0 +1,73 @@
+{
+ "note": "实拍（Insta360 X5，2026-11-29 16:28，Toyota Vellfire QYS203，视频 007–011）。2026-11-30 原样由网站生成：五段原始 .insv 通过车主接口上传 → 后台拼接、AI 判读 → 左右成对核对排（AI 把 007 判成第二排，自动改回前排）→ build；这里的图、位置和提醒是从生成结果直接导出的，没有手工修改。第三排只有尾门一段，拍摄者还在（提醒补拍）。",
+ "nodes": [
+  {
+   "id": "front-left",
+   "label": "front_seats:left",
+   "file": "front-left.jpg",
+   "depth": "front-left-depth.png",
+   "position": [
+    -0.4684,
+    -0.2892,
+    0.2387
+   ],
+   "personYaw": -85.1
+  },
+  {
+   "id": "front-right",
+   "label": "front_seats:right",
+   "file": "front-right.jpg",
+   "depth": "front-right-depth.png",
+   "position": [
+    0.1954,
+    0.2641,
+    -0.267
+   ],
+   "personYaw": 93.2
+  },
+  {
+   "id": "second-left",
+   "label": "second_row:left",
+   "file": "second-left.jpg",
+   "depth": "second-left-depth.png",
+   "position": [
+    0.0431,
+    -0.1135,
+    -2.9776
+   ],
+   "personYaw": -90.1
+  },
+  {
+   "id": "second-right",
+   "label": "second_row:right",
+   "file": "second-right.jpg",
+   "depth": "second-right-depth.png",
+   "position": [
+    0.0898,
+    0.0682,
+    -3.0459
+   ],
+   "personYaw": 90.4
+  },
+  {
+   "id": "third",
+   "label": "third_row",
+   "file": "third.jpg",
+   "depth": "third-depth.png",
+   "position": [
+    0.14,
+    0.0704,
+    -5.6797
+   ],
+   "personYaw": -177
+  }
+ ],
+ "warnings": [
+  "zone_moved:front-left",
+  "patched:front-left",
+  "patched:second-left",
+  "patched:front-right",
+  "patched:second-right",
+  "person_left:third"
+ ]
+}

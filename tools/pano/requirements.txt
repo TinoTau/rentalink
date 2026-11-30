@@ -1,0 +1,6 @@
+numpy
+pillow
+scipy
+telemetry-parser
+opencv-python-headless
+onnxruntime

@@ -1,0 +1,16 @@
+services:
+  postgres:
+    image: postgres:16
+    container_name: rentalink-postgres
+    environment:
+      POSTGRES_DB: rentalink
+      POSTGRES_USER: rentalink
+      POSTGRES_PASSWORD: rentalink
+    ports:
+      # 5434：不和 Trailink 的 5432 冲突，两个项目可以同时开
+      - "5434:5432"
+    volumes:
+      - rentalink-postgres-data:/var/lib/postgresql/data
+
+volumes:
+  rentalink-postgres-data:
