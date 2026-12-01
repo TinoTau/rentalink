@@ -142,7 +142,7 @@ created_at   TIMESTAMPTZ
 id              UUID PRIMARY KEY
 car_id          → cars.id（CASCADE）
 renter_id       UUID NULL → renters.id（SET NULL）  接受时关联
-status          draft / new / accepted / declined / completed / no_show / cancelled
+status          draft / new / accepted / declined / completed / no_show / cancelled（车主取消）/ withdrawn（租户取消）
 secret          TEXT   租户提交时的凭据（租户不登录）
 reference       TEXT UNIQUE  R-XXXXX
 intent          JSONB  租户填的意向（RentalIntent）
@@ -152,6 +152,8 @@ licence_error   JSONB  AI 没读成的原因（中英）
 checks          JSONB  提交时的检查清单 [{code, level, text{zh,en}}]
 days INT, total NUMERIC(10,2), owner_note TEXT
 created_at, submitted_at, decided_at  TIMESTAMPTZ
+contract_downloaded_at  TIMESTAMPTZ NULL   -- 合同第一次被下载 / 打印（租户或车主），之后进入「车辆与租户登记簿」（GET /api/owner/register），之后不再移出
+register_note   TEXT NULL  车主在登记簿里给这一行的备注（最多 40 字）
 INDEX (car_id, status)
 ```
 只拍了驾照没提交的 draft 保留 2 天，下次有人拍驾照时连照片一起删。

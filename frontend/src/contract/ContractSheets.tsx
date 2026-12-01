@@ -1,4 +1,5 @@
-import { useLayoutEffect, useRef, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
+import { Paper } from './Paper'
 import type { Car, Owner } from '../types'
 import type { RentalIntent } from '../api/generated'
 import { nzDate } from '../lib/dates'
@@ -8,9 +9,6 @@ import { quote } from '../lib/eligibility'
 // 4 页 A4 租赁合同，逐行照车主提供的 VEHICLE RENTAL AGREEMENT 模板（docs/contract-template/ 的 4 张图）：
 // 不加模板里没有的行，续写线、整行横线和模板一致。
 // 蓝字是按申请和车辆资料预填的内容（打印、PDF 里是黑字）；空着的格子留给取车时当面填写（签名、日期、里程、油量等）。
-
-const PAPER_W = 794 // A4 宽 210mm 在 96dpi 下的像素
-const PAPER_H = 1123
 
 type Size = 's' | 'm' | 'l' | 'xl'
 
@@ -34,39 +32,18 @@ function Box({ on }: { on: boolean }) {
 }
 
 function Sheet({ n, sub, no, plate, children }: { n: number; sub: string; no: string; plate: string; children: ReactNode }) {
-  const wrap = useRef<HTMLDivElement>(null)
-  const paper = useRef<HTMLDivElement>(null)
-
-  // 屏幕上按容器宽度等比缩小预览；打印时 CSS 去掉缩放，按真实 A4 输出。
-  useLayoutEffect(() => {
-    const w = wrap.current
-    const p = paper.current
-    if (!w || !p) return
-    const fit = () => {
-      const scale = w.clientWidth / PAPER_W
-      w.style.height = `${PAPER_H * scale}px`
-      p.style.transform = `scale(${scale})`
-    }
-    fit()
-    const ro = new ResizeObserver(fit)
-    ro.observe(w)
-    return () => ro.disconnect()
-  }, [])
-
   return (
-    <div className="paper-wrap" ref={wrap}>
-      <div className="paper" ref={paper}>
-        <h3>VEHICLE RENTAL AGREEMENT</h3>
-        <p className="subt">{sub}</p>
-        <p>Agreement No.: <F v={no} />&nbsp;&nbsp;&nbsp;&nbsp;Vehicle plate: <F v={plate} /></p>
-        <div className="rule" />
-        {children}
-        <div className="foot">
-          Prepared template - not an official NZTA form. Complete all applicable fields before signing.<br />
-          All 4 pages and any signed attachments form one agreement.<span>Page {n} of 4</span>
-        </div>
+    <Paper>
+      <h3>VEHICLE RENTAL AGREEMENT</h3>
+      <p className="subt">{sub}</p>
+      <p>Agreement No.: <F v={no} />&nbsp;&nbsp;&nbsp;&nbsp;Vehicle plate: <F v={plate} /></p>
+      <div className="rule" />
+      {children}
+      <div className="foot">
+        Prepared template - not an official NZTA form. Complete all applicable fields before signing.<br />
+        All 4 pages and any signed attachments form one agreement.<span>Page {n} of 4</span>
       </div>
-    </div>
+    </Paper>
   )
 }
 

@@ -26,6 +26,7 @@ export function OwnerContractPage() {
       owner={car.owner}
       d={{ ...r.intent, reference: r.summary.reference, translation, longTerm: !!r.licence?.isLicence && !r.licence.expiry }}
       back={<Link className="chip" to={`/owner/requests/${requestId}`}>‹ {t('申请', 'Request')}</Link>}
+      onDownloaded={() => requestsApi.contractDownloaded(requestId)}
     />
   )
 }

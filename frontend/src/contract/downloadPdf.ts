@@ -1,12 +1,13 @@
-// 把屏幕上的 4 页合同（#sheets 里的 .paper）逐页画成图片，拼成 A4 的 PDF 下载。
+// 把屏幕上的纸（#sheets 里的 .paper：4 页合同，或横放的登记簿）逐页画成图片，拼成 A4 的 PDF 下载。
 // 屏幕预览时 .paper 按容器宽度缩放；截图时在副本里去掉缩放，按真实 A4 尺寸（794 × 1123 px）放大 2 倍画，打印清楚。
 // 用到时才加载这两个库（体积较大）。
 
-export async function downloadContractPdf(fileName: string): Promise<void> {
+export async function downloadContractPdf(fileName: string, orientation: 'portrait' | 'landscape' = 'portrait'): Promise<void> {
   const [{ default: html2canvas }, { jsPDF }] = await Promise.all([import('html2canvas-pro'), import('jspdf')])
   const papers = [...document.querySelectorAll<HTMLElement>('#sheets .paper')]
   if (papers.length === 0) throw new Error('No contract pages to export')
-  const pdf = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait', compress: true })
+  const pdf = new jsPDF({ unit: 'mm', format: 'a4', orientation, compress: true })
+  const [w, h] = orientation === 'landscape' ? [297, 210] : [210, 297]
   for (const [n, paper] of papers.entries()) {
     const canvas = await html2canvas(paper, {
       scale: 2,
@@ -22,7 +23,7 @@ export async function downloadContractPdf(fileName: string): Promise<void> {
       },
     })
     if (n > 0) pdf.addPage()
-    pdf.addImage(canvas.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, 210, 297)
+    pdf.addImage(canvas.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, w, h)
   }
   pdf.save(fileName)
 }

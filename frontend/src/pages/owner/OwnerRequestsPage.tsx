@@ -18,7 +18,7 @@ export function OwnerRequestsPage() {
   return (
     <div className="page">
       <PageHeader title={t('租车申请', 'Rental requests')} sub={t('租户提交的意向和驾照，AI 已整理好', 'Requests and licences from renters, summarised by the AI')}
-        actions={<><Link className="chip" to="/owner/renters">{t('租户库', 'Renters')}</Link><Link className="chip" to="/owner">‹ {t('我的车', 'My cars')}</Link></>} />
+        actions={<><Link className="chip" to="/owner/renters">{t('租户库', 'Renters')}</Link><Link className="chip" to="/owner/register">{t('登记簿', 'Register')}</Link><Link className="chip" to="/owner">‹ {t('我的车', 'My cars')}</Link></>} />
       <main>
         {error && <div className="flag bad">{error}</div>}
         {!data ? <Loading /> : data.length === 0 ? <p className="hint">{t('还没有租车申请。', 'No requests yet.')}</p> : groups.map(([title, match]) => {

@@ -161,6 +161,30 @@ export type HandoverDto = {
     aiEnabled: boolean;
 };
 
+export type HireRegisterDto = {
+    operatorName: string;
+    tslNumber: string;
+    rows: Array<HireRegisterRowDto>;
+};
+
+export type HireRegisterRowDto = {
+    requestId: string;
+    reference: string;
+    status: string;
+    statusText: string;
+    make: string;
+    model: string;
+    plate: string;
+    startDate: string;
+    startTime: string;
+    hirerName: string;
+    hirerAddress: string;
+    returnDate: string;
+    returnTime: string;
+    returned: boolean;
+    note: null | string;
+};
+
 export type IFormFile = Blob | File;
 
 export type InsuranceDto = {
@@ -319,6 +343,10 @@ export type RegisterDto = {
     password: string;
     name: string;
     inviteCode?: null | string;
+};
+
+export type RegisterNoteDto = {
+    note?: null | string;
 };
 
 export type RegistrationGuideDto = {
@@ -1166,6 +1194,92 @@ export type PostApiCarsByCarIdRequestsByRequestIdSubmitResponses = {
 };
 
 export type PostApiCarsByCarIdRequestsByRequestIdSubmitResponse = PostApiCarsByCarIdRequestsByRequestIdSubmitResponses[keyof PostApiCarsByCarIdRequestsByRequestIdSubmitResponses];
+
+export type PostApiCarsByCarIdRequestsByRequestIdCancelData = {
+    body?: never;
+    path: {
+        carId: string;
+        requestId: string;
+    };
+    query?: never;
+    url: '/api/cars/{carId}/requests/{requestId}/cancel';
+};
+
+export type PostApiCarsByCarIdRequestsByRequestIdCancelResponses = {
+    /**
+     * OK
+     */
+    200: RenterRequestViewDto;
+};
+
+export type PostApiCarsByCarIdRequestsByRequestIdCancelResponse = PostApiCarsByCarIdRequestsByRequestIdCancelResponses[keyof PostApiCarsByCarIdRequestsByRequestIdCancelResponses];
+
+export type PostApiCarsByCarIdRequestsByRequestIdContractDownloadedData = {
+    body?: never;
+    path: {
+        carId: string;
+        requestId: string;
+    };
+    query?: never;
+    url: '/api/cars/{carId}/requests/{requestId}/contract-downloaded';
+};
+
+export type PostApiCarsByCarIdRequestsByRequestIdContractDownloadedResponses = {
+    /**
+     * OK
+     */
+    200: unknown;
+};
+
+export type PostApiOwnerRequestsByRequestIdContractDownloadedData = {
+    body?: never;
+    path: {
+        requestId: string;
+    };
+    query?: never;
+    url: '/api/owner/requests/{requestId}/contract-downloaded';
+};
+
+export type PostApiOwnerRequestsByRequestIdContractDownloadedResponses = {
+    /**
+     * OK
+     */
+    200: unknown;
+};
+
+export type PutApiOwnerRegisterByRequestIdNoteData = {
+    body: RegisterNoteDto;
+    path: {
+        requestId: string;
+    };
+    query?: never;
+    url: '/api/owner/register/{requestId}/note';
+};
+
+export type PutApiOwnerRegisterByRequestIdNoteResponses = {
+    /**
+     * OK
+     */
+    200: HireRegisterRowDto;
+};
+
+export type PutApiOwnerRegisterByRequestIdNoteResponse = PutApiOwnerRegisterByRequestIdNoteResponses[keyof PutApiOwnerRegisterByRequestIdNoteResponses];
+
+export type GetApiOwnerRegisterData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/owner/register';
+};
+
+export type GetApiOwnerRegisterResponses = {
+    /**
+     * OK
+     */
+    200: HireRegisterDto;
+};
+
+export type GetApiOwnerRegisterResponse = GetApiOwnerRegisterResponses[keyof GetApiOwnerRegisterResponses];
 
 export type GetApiOwnerRequestsData = {
     body?: never;

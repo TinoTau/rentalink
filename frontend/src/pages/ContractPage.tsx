@@ -60,6 +60,7 @@ export function ContractPage() {
       d={data}
       back={<Link className="chip" to={sent ? `/cars/${car.id}` : `/cars/${car.id}/intent`}>‹ {sent ? t('车辆', 'Car') : t('修改', 'Edit')}</Link>}
       cancel={canCancel && <CancelButton sent={!!sent} onConfirm={cancel} />}
+      onDownloaded={sent && requestId && secret && !isWithdrawn ? () => carsApi.contractDownloaded(car.id, requestId, secret) : undefined}
       banner={isWithdrawn ? <div className="flag bad">{t(
         `这份申请（编号 ${sent?.reference ?? ''}）已经取消。想再租请重新填写申请。`,
         `This request (reference ${sent?.reference ?? ''}) was cancelled. To hire again, please send a new request.`,
@@ -72,7 +73,11 @@ export function ContractPage() {
 }
 
 /** 合同预览 + 下载 PDF / 打印。租客和车主共用。 */
-export function ContractView({ car, owner, d, back, banner, cancel }: { car: Car; owner: Owner; d: ContractData; back: React.ReactNode; banner?: React.ReactNode; cancel?: React.ReactNode }) {
+/** onDownloaded：下载或打印后调用（录入车主的登记簿），出错不影响下载。 */
+export function ContractView({ car, owner, d, back, banner, cancel, onDownloaded }: {
+  car: Car; owner: Owner; d: ContractData; back: React.ReactNode; banner?: React.ReactNode; cancel?: React.ReactNode; onDownloaded?: () => Promise<unknown>
+}) {
+  const downloaded = () => { onDownloaded?.().catch(() => undefined) }
   const { t } = useLang()
   const toast = useToast()
   const [busy, setBusy] = useState(false)
@@ -82,6 +87,7 @@ export function ContractView({ car, owner, d, back, banner, cancel }: { car: Car
     setBusy(true)
     try {
       await downloadContractPdf(fileName)
+      downloaded()
     } catch (err) {
       toast(err instanceof Error ? err.message : String(err))
     } finally {
@@ -104,7 +110,7 @@ export function ContractView({ car, owner, d, back, banner, cancel }: { car: Car
         )}</div>
         <div className="bar">
           <button className="btn" disabled={busy} onClick={download}>{busy ? t('正在生成 PDF…', 'Creating the PDF…') : t('下载 PDF', 'Download PDF')}</button>
-          <button className="btn ghost" onClick={() => window.print()}>{t('直接打印', 'Print')}</button>
+          <button className="btn ghost" onClick={() => { downloaded(); window.print() }}>{t('直接打印', 'Print')}</button>
           <a className="btn ghost" href={`tel:${owner.phone}`}>{t(`联系车主 ${owner.phone}`, `Call the owner ${owner.phone}`)}</a>
         </div>
         {cancel}

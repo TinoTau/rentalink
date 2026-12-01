@@ -41,7 +41,7 @@ export function OwnerHomePage() {
       <PageHeader
         title={t(`你好，${session.user?.name ?? ''}`, `Hi, ${session.user?.name ?? ''}`)}
         sub={t('我的车', 'My cars')}
-        actions={<><Link className="chip" to="/">{t('全部车辆', 'All cars')}</Link><Link className={`chip ${fresh.length > 0 ? 'primary' : ''}`} to="/owner/requests">{t('租车申请', 'Requests')}{fresh.length > 0 ? ` ${fresh.length}` : ''}</Link><Link className="chip" to="/owner/renters">{t('租户库', 'Renters')}</Link><Link className="chip" to="/owner/profile">{t('我的资料', 'My details')}</Link><button className="chip" onClick={logout}>{t('退出', 'Sign out')}</button></>}
+        actions={<><Link className="chip" to="/">{t('全部车辆', 'All cars')}</Link><Link className={`chip ${fresh.length > 0 ? 'primary' : ''}`} to="/owner/requests">{t('租车申请', 'Requests')}{fresh.length > 0 ? ` ${fresh.length}` : ''}</Link><Link className="chip" to="/owner/renters">{t('租户库', 'Renters')}</Link><Link className="chip" to="/owner/register">{t('登记簿', 'Register')}</Link><Link className="chip" to="/owner/profile">{t('我的资料', 'My details')}</Link><button className="chip" onClick={logout}>{t('退出', 'Sign out')}</button></>}
       />
       <main>
         {error && <div className="flag bad">{error}</div>}

@@ -422,6 +422,10 @@ namespace Rentalink.Api.Data.Migrations
                         .HasColumnType("jsonb")
                         .HasColumnName("checks");
 
+                    b.Property<DateTimeOffset?>("ContractDownloadedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("contract_downloaded_at");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
@@ -460,6 +464,10 @@ namespace Rentalink.Api.Data.Migrations
                         .IsRequired()
                         .HasColumnType("text")
                         .HasColumnName("reference");
+
+                    b.Property<string>("RegisterNote")
+                        .HasColumnType("text")
+                        .HasColumnName("register_note");
 
                     b.Property<Guid?>("RenterId")
                         .HasColumnType("uuid")

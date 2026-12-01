@@ -141,6 +141,65 @@ public class RentalRequestTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
+    public async Task Downloaded_contracts_stay_in_the_register_of_vehicles_and_hirers()
+    {
+        var owner = factory.CreateClient();
+        var carId = await ListedCarAsync(owner);
+        factory.Model.Replies["submit_licence"] = LicenceReply;
+        var renter = factory.CreateClient();
+
+        async Task<LicenceUploadDto> SubmitAsync()
+        {
+            var licence = (await (await renter.PostAsync($"/api/cars/{carId}/requests/licence", LicencePhotos())).Content.ReadFromJsonAsync<LicenceUploadDto>())!;
+            (await renter.PostAsJsonAsync($"/api/cars/{carId}/requests/{licence.Id}/submit", new SubmitRequestDto { Secret = licence.Secret, Intent = Intent() })).EnsureSuccessStatusCode();
+            return licence;
+        }
+
+        HttpRequestMessage Downloaded(LicenceUploadDto licence, string secret, string action = "contract-downloaded")
+        {
+            var message = new HttpRequestMessage(HttpMethod.Post, $"/api/cars/{carId}/requests/{licence.Id}/{action}");
+            message.Headers.Add("X-Request-Secret", secret);
+            return message;
+        }
+
+        var kept = await SubmitAsync();
+        var notDownloaded = await SubmitAsync();
+        var withdrawn = await SubmitAsync();
+        var byOwner = await SubmitAsync();
+
+        // 提交了但还没下载合同：登记簿里没有
+        Assert.Empty((await owner.GetFromJsonAsync<HireRegisterDto>("/api/owner/register"))!.Rows);
+
+        Assert.Equal(HttpStatusCode.NotFound, (await renter.SendAsync(Downloaded(kept, "nope"))).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await renter.SendAsync(Downloaded(kept, kept.Secret))).StatusCode);
+        (await renter.SendAsync(Downloaded(withdrawn, withdrawn.Secret))).EnsureSuccessStatusCode();
+        (await renter.SendAsync(Downloaded(withdrawn, withdrawn.Secret, "cancel"))).EnsureSuccessStatusCode();
+        (await owner.PostAsync($"/api/owner/requests/{byOwner.Id}/contract-downloaded", null)).EnsureSuccessStatusCode();
+
+        var register = (await owner.GetFromJsonAsync<HireRegisterDto>("/api/owner/register"))!;
+        // 租户下载的、车主下载的、下载后租户取消的都在（登记簿记录租户意愿，录入后不删）；没下载过的不在
+        Assert.Equal(3, register.Rows.Count);
+        Assert.DoesNotContain(register.Rows, r => r.RequestId == notDownloaded.Id);
+        Assert.Equal("withdrawn", register.Rows.Single(r => r.RequestId == withdrawn.Id).Status);
+
+        // 车主给取消的那一行写备注；没进登记簿的不能写
+        var noted = await owner.PutAsJsonAsync($"/api/owner/register/{withdrawn.Id}/note", new RegisterNoteDto { Note = "  Hirer cancelled by phone  " });
+        noted.EnsureSuccessStatusCode();
+        Assert.Equal("Hirer cancelled by phone", (await noted.Content.ReadFromJsonAsync<HireRegisterRowDto>())!.Note);
+        Assert.Equal(HttpStatusCode.NotFound, (await owner.PutAsJsonAsync($"/api/owner/register/{notDownloaded.Id}/note", new RegisterNoteDto { Note = "x" })).StatusCode);
+        var row = register.Rows.Single(r => r.RequestId == kept.Id);
+        var intent = Intent();
+        Assert.Equal((intent.Start, intent.StartTime, intent.HirerName, intent.HirerAddress), (row.StartDate, row.StartTime, row.HirerName, row.HirerAddress));
+        Assert.Equal((intent.End, intent.EndTime, false), (row.ReturnDate, row.ReturnTime, row.Returned));
+        Assert.StartsWith("R-", row.Reference);
+
+        // 别的车主看不到
+        var other = factory.CreateClient();
+        await ListedCarAsync(other);
+        Assert.Empty((await other.GetFromJsonAsync<HireRegisterDto>("/api/owner/register"))!.Rows);
+    }
+
+    [Fact]
     public async Task Renter_can_cancel_a_draft_or_a_sent_request()
     {
         var owner = factory.CreateClient();

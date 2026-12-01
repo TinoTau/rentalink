@@ -345,6 +345,23 @@ public sealed record RentalRequestDto(
 /// <summary>Why：phone 或 email；Text：给车主看的说明。</summary>
 public sealed record RenterHintDto(RenterSummaryDto Renter, string Why, string Text);
 
+/// <summary>
+/// 车辆与租户登记簿（Register of Vehicles and Hirers，Operator Licensing Rule 2017 第 4.1 条）的一行：一次租赁一行。
+/// ReturnDate / ReturnTime：已还车按还车拍照的时间，还没还按申请里的计划（Returned = false）。日期 yyyy-MM-dd，时间 HH:mm（新西兰时间）。
+/// </summary>
+public sealed record HireRegisterRowDto(
+    Guid RequestId, string Reference, string Status, string StatusText, string Make, string Model, string Plate,
+    string StartDate, string StartTime, string HirerName, string HirerAddress, string ReturnDate, string ReturnTime, bool Returned, string? Note);
+
+/// <summary>车主的登记簿：表头的经营者名称和 TSL 编号，加上每次租赁一行（按取车时间排序）。</summary>
+public sealed record HireRegisterDto(string OperatorName, string TslNumber, List<HireRegisterRowDto> Rows);
+
+/// <summary>登记簿一行的车主备注；空白表示删掉备注。</summary>
+public sealed class RegisterNoteDto
+{
+    [MaxLength(40)] public string? Note { get; set; }
+}
+
 public sealed class UpdateRequestStatusDto
 {
     [Required] public string Status { get; set; } = "";

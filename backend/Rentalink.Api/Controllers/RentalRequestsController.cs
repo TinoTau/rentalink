@@ -239,7 +239,107 @@ public class RentalRequestsController(
             request.Licence is { IsLicence: true, Expiry: null });
     }
 
+    /// <summary>
+    /// 租户下载或打印了合同（带 secret）：记下时间，这次租赁进入车主的登记簿。只记第一次；取消、婉拒的不记。
+    /// </summary>
+    [AllowAnonymous]
+    [EnableRateLimiting(RateLimits.Cancel)]
+    [HttpPost("api/cars/{carId}/requests/{requestId:guid}/contract-downloaded")]
+    public async Task<IActionResult> RenterDownloadedContract(string carId, Guid requestId, CancellationToken cancellationToken)
+    {
+        var request = await db.RentalRequests.FirstOrDefaultAsync(r => r.Id == requestId && r.CarId == carId, cancellationToken);
+        if (request is null || !SameSecret(request.Secret, Request.Headers["X-Request-Secret"].ToString()))
+        {
+            return NotFound();
+        }
+
+        await MarkDownloadedAsync(request, cancellationToken);
+        return NoContent();
+    }
+
     // ---------- 车主 ----------
+
+    /// <summary>车主下载或打印了合同：同上，这次租赁进入登记簿。</summary>
+    [HttpPost("api/owner/requests/{requestId:guid}/contract-downloaded")]
+    public async Task<IActionResult> OwnerDownloadedContract(Guid requestId, CancellationToken cancellationToken)
+    {
+        var request = await Mine().FirstOrDefaultAsync(r => r.Id == requestId && r.Status != "draft", cancellationToken);
+        if (request is null)
+        {
+            return NotFound();
+        }
+
+        await MarkDownloadedAsync(request, cancellationToken);
+        return NoContent();
+    }
+
+    /// <summary>不进登记簿的状态：草稿、婉拒、车主取消、租户取消。</summary>
+    private static readonly string[] NotHired = ["draft", "declined", "cancelled", "withdrawn"];
+
+    private async Task MarkDownloadedAsync(RentalRequest request, CancellationToken cancellationToken)
+    {
+        if (request.ContractDownloadedAt is not null || NotHired.Contains(request.Status))
+        {
+            return;
+        }
+
+        request.ContractDownloadedAt = DateTimeOffset.UtcNow;
+        await db.SaveChangesAsync(cancellationToken);
+        log.LogInformation("Rental request {Reference} entered the register (contract downloaded)", request.Reference);
+    }
+
+    /// <summary>
+    /// 车辆与租户登记簿：合同下载过的申请，一次一行，按取车时间排序。
+    /// 登记簿记录租户的租车意愿，录入以后就一直留着：之后租户取消、车主婉拒或取消也不删，车主可以写备注说明。
+    /// 还车时间：交接里有还车照片的按最后一张的时间，否则按申请里的计划时间。
+    /// </summary>
+    /// <summary>车主给登记簿的一行写备注（只能写已经录入登记簿的）。</summary>
+    [HttpPut("api/owner/register/{requestId:guid}/note")]
+    public async Task<ActionResult<HireRegisterRowDto>> SetRegisterNote(Guid requestId, RegisterNoteDto body, CancellationToken cancellationToken)
+    {
+        var request = await Mine().FirstOrDefaultAsync(r => r.Id == requestId && r.ContractDownloadedAt != null, cancellationToken);
+        if (request is null)
+        {
+            return NotFound();
+        }
+
+        request.RegisterNote = string.IsNullOrWhiteSpace(body.Note) ? null : body.Note.Trim();
+        await db.SaveChangesAsync(cancellationToken);
+        var register = (await Register(cancellationToken)).Value!;
+        return register.Rows.Single(r => r.RequestId == requestId);
+    }
+
+    [HttpGet("api/owner/register")]
+    public async Task<ActionResult<HireRegisterDto>> Register(CancellationToken cancellationToken)
+    {
+        var owner = await db.Users.FirstAsync(u => u.Id == session.UserId, cancellationToken);
+        var requests = await Mine()
+            .Where(r => r.ContractDownloadedAt != null)
+            .ToListAsync(cancellationToken);
+        var ids = requests.Select(r => (Guid?)r.Id).ToList();
+        var returns = (await db.Handovers.Where(h => ids.Contains(h.RequestId))
+            .Join(db.CarPhotos.Where(p => p.Stage == "return"), h => (Guid?)h.Id, p => p.HandoverId, (h, p) => new { h.RequestId, p.CreatedAt })
+            .ToListAsync(cancellationToken))
+            .GroupBy(x => x.RequestId!.Value)
+            .ToDictionary(g => g.Key, g => g.Max(x => x.CreatedAt));
+
+        var rows = requests
+            .Where(r => r.Intent is not null)
+            .OrderBy(r => r.Intent!.Start, StringComparer.Ordinal).ThenBy(r => r.Intent!.StartTime, StringComparer.Ordinal)
+            .Select(r =>
+            {
+                var i = r.Intent!;
+                var returned = returns.TryGetValue(r.Id, out var at);
+                var local = TimeZoneInfo.ConvertTime(at, BusinessDate.Zone);
+                return new HireRegisterRowDto(
+                    r.Id, r.Reference, r.Status, RequestRules.StatusText(r.Status).ToString(), r.Car.Make, r.Car.Model, r.Car.Plate,
+                    i.Start, i.StartTime, i.HirerName, i.HirerAddress,
+                    returned ? local.ToString("yyyy-MM-dd") : i.End, returned ? local.ToString("HH:mm") : i.EndTime, returned, r.RegisterNote);
+            })
+            .ToList();
+        var name = string.IsNullOrWhiteSpace(owner.TradingName) ? owner.FullName : $"{owner.FullName} ({owner.TradingName})";
+        return new HireRegisterDto(name, owner.TslNumber, rows);
+    }
 
     [HttpGet("api/owner/requests")]
     public async Task<ActionResult<List<RentalRequestSummaryDto>>> List(CancellationToken cancellationToken)

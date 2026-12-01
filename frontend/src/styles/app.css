@@ -339,3 +339,9 @@ a.licence-shot { text-decoration: none; }
 .flag.cancel-bar .bar { margin-top: 8px; }
 .btn.danger { background: var(--bad, #b3261e); border-color: var(--bad, #b3261e); color: #fff; }
 .btn.ghost.danger { background: transparent; color: var(--bad, #b3261e); }
+
+/* 登记簿页的备注 */
+.register-notes { margin-top: 16px; }
+.register-note { padding: 10px 0; border-top: 1px solid var(--line, #e5e5e5); }
+.register-note .bar { margin-top: 6px; flex-wrap: nowrap; }
+.register-note input { flex: 1; min-width: 0; }

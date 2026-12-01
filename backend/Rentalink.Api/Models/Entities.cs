@@ -285,6 +285,10 @@ public class RentalRequest
     public DateTimeOffset CreatedAt { get; set; }
     public DateTimeOffset? SubmittedAt { get; set; }
     public DateTimeOffset? DecidedAt { get; set; }
+    /// <summary>合同第一次被下载或打印的时间（租户或车主）。之后这次租赁进入车主的「车辆与租户登记簿」。</summary>
+    public DateTimeOffset? ContractDownloadedAt { get; set; }
+    /// <summary>车主在登记簿里给这一行写的备注（例如租户打印合同后取消的原因）。</summary>
+    public string? RegisterNote { get; set; }
 }
 
 /// <summary>租户填的租赁意向（和前端 IntentDraft 一致）。日期 yyyy-MM-dd，时间 HH:mm。</summary>

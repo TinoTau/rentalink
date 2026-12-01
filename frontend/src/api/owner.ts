@@ -1,5 +1,5 @@
 import { api, uploadWithProgress } from './client'
-import type { CarInputDto, LoginDto, NewCarDto, ProfileDto, RegisterDto } from './generated'
+import type { CarInputDto, HireRegisterDto, HireRegisterRowDto, LoginDto, NewCarDto, ProfileDto, RegisterDto } from './generated'
 import type {
   CarDocument,
   Handover,
@@ -75,6 +75,12 @@ export const requestsApi = {
   get: (id: string) => api.get<RentalRequest>(`/api/owner/requests/${id}`),
   setStatus: (id: string, status: string, note?: string) => api.put<RentalRequest>(`/api/owner/requests/${id}/status`, { status, note }),
   startHandover: (id: string) => api.post<RentalRequest>(`/api/owner/requests/${id}/handover`, {}),
+  /** 车主下载 / 打印了合同：这次租赁录入登记簿。 */
+  contractDownloaded: (id: string) => api.post<void>(`/api/owner/requests/${id}/contract-downloaded`, {}),
+  /** 车辆与租户登记簿。 */
+  register: () => api.get<HireRegisterDto>('/api/owner/register'),
+  /** 登记簿一行的备注（空白删除）。 */
+  setRegisterNote: (requestId: string, note: string) => api.put<HireRegisterRowDto>(`/api/owner/register/${requestId}/note`, { note }),
   renters: () => api.get<RenterSummary[]>('/api/owner/renters'),
   renter: (id: string) => api.get<Renter>(`/api/owner/renters/${id}`),
   addRecord: (renterId: string, body: NewRenterRecord) => api.post<Renter>(`/api/owner/renters/${renterId}/records`, body),

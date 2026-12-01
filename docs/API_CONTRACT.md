@@ -107,8 +107,12 @@ GET  /api/handovers/{handoverId}/photos/{photoId}/file    公开
 - `POST /api/cars/{carId}/requests/licence`（multipart：1–4 个文件，字段名随意（前端用 files），照片 JPG/PNG/WebP 或 PDF，各 15 MB 以内；车要在架上）→ LicenceUploadDto：`id`、`secret`（提交时带上）、`licence`（LicenceReading：isLicence、fullName、surname、givenNames、nativeName、number、cardVersion、country、state、dob、issued、firstIssued、expiry（yyyy-MM-dd）、datesAsWritten、classes[]、conditions、english、translationIncluded、translationRef、bothSides、problems[]（not_licence / front_missing / back_missing / blurry / glare / cropped））、`problems`（文字）、`error`（AI 没开或出错的说明）。AI 没开时也建草稿、存照片。
 - `POST /api/cars/{carId}/requests/{id}/submit { secret, intent }` → RequestSubmittedDto：`id`、`reference`（R-XXXXX）、`checks[]`（code、level ok/warn/bad、text）。secret 不对 404；已提交 409；必填没填、没勾自驾或同意、地点不在选项里、规则不符合（照片相关的除外）400。intent 字段同前端 IntentDraft（日期 yyyy-MM-dd、时间 HH:mm，另有 consent）。
 - `POST /api/cars/{carId}/requests/{id}/cancel`（请求头 `X-Request-Secret`）：租户取消。草稿（没提交）连驾照文件删除 → 204；新申请、已接受（还没开始交车）改成 `withdrawn` → RenterRequestViewDto；其他状态或已开始交车 409；secret 不对 404。限流同提交（每 IP 每小时 10 次）。
+- `POST /api/cars/{carId}/requests/{id}/contract-downloaded`（请求头 `X-Request-Secret`）→ 204：租户下载或打印了合同，这次租赁进入车主的登记簿（只记第一次；草稿、婉拒、取消的不记）。secret 不对 404。
 
 车主（自己车的申请）：
+- `POST /api/owner/requests/{id}/contract-downloaded` → 204：车主下载或打印了合同，同上。
+- `PUT /api/owner/register/{id}/note` body `{note}`（最多 40 字，空白删除）→ HireRegisterRowDto：车主给登记簿一行写备注；没录入登记簿的 404。
+- `GET /api/owner/register` → HireRegisterDto：车辆与租户登记簿（Operator Licensing Rule 2017 第 4.1 条）。`operatorName`（全名，有商号时加括号）、`tslNumber`、`rows[]`（requestId、reference、status、statusText、make、model、plate、startDate、startTime、hirerName、hirerAddress、returnDate、returnTime、returned、note）。合同下载过的申请都在（登记簿记录租户意愿，录入后租户取消、车主婉拒或取消也不删，前端在最后一格写明原因），按取车时间排序；还车时间有还车照片按最后一张（新西兰时间），否则按计划（returned = false）。前端照 docs/register-template.png 画成 A4 横放、每页 10 行，可下载 PDF、打印。
 - `GET /api/owner/requests` → RentalRequestSummaryDto[]（id、reference、carId、carName、status、statusText、hirerName、start、end、days、total、submittedAt、worst、renterLevel）。status：new / accepted / declined / completed / no_show / cancelled（车主取消）/ withdrawn（租户取消）。
 - `GET /api/cars/{carId}/requests/{id}`（请求头 `X-Request-Secret`）→ RenterRequestViewDto：id、reference、status、statusText、intent、translation（附了翻译时是编号，没附 null）、longTerm（驾照没有到期日）。租客重新打开合同用，不含驾照文件。
 

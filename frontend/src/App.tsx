@@ -16,6 +16,7 @@ import { OwnerTourPage } from './pages/owner/OwnerTourPage'
 import { OwnerRequestsPage } from './pages/owner/OwnerRequestsPage'
 import { OwnerRequestPage } from './pages/owner/OwnerRequestPage'
 import { OwnerContractPage } from './pages/owner/OwnerContractPage'
+import { OwnerRegisterPage } from './pages/owner/OwnerRegisterPage'
 import { OwnerRenterPage, OwnerRentersPage } from './pages/owner/OwnerRentersPage'
 
 // 路由的唯一定义。/owner/** 要车主登录；租户页面和交接拍照（/handover/:id）不用登录。
@@ -39,6 +40,7 @@ export default function App() {
       <Route path="/owner/requests" element={<RequireOwner><OwnerRequestsPage /></RequireOwner>} />
       <Route path="/owner/requests/:requestId" element={<RequireOwner><OwnerRequestPage /></RequireOwner>} />
       <Route path="/owner/requests/:requestId/contract" element={<RequireOwner><OwnerContractPage /></RequireOwner>} />
+      <Route path="/owner/register" element={<RequireOwner><OwnerRegisterPage /></RequireOwner>} />
       <Route path="/owner/renters" element={<RequireOwner><OwnerRentersPage /></RequireOwner>} />
       <Route path="/owner/renters/:renterId" element={<RequireOwner><OwnerRenterPage /></RequireOwner>} />
       <Route path="*" element={<Navigate to="/" replace />} />
