@@ -14,9 +14,9 @@ python cli.py build < request.json
      核对每段在哪一排（`build.assign_rows`）：AI 逐段判的排常差一排；左右互为同名点最多（≥ 250 对、且是次多的 1.5 倍）的两段配成同一排，
      同一侧的段不能同排，满足的分法里取 AI 几帧票数（`zoneVotes`）之和最大的；车主改过的（`zoneFixed`）不动。改了记 `zone_moved:<id>`，分不出记 `zone_conflict:<id>`。
   2. 按车身线条（车顶边、车窗沿、门框、立柱）转正（`level.py`）；线条少的那段用相邻一段换算再微调。
-  3. 去掉拍摄者（转正以后）：用同一排另一段拍到的真实画面盖掉（`process.align_local` 微调平移、`match_colors` 对齐颜色）。**不用图像补全模型画**：补出来的效果不可控。盖不掉的（这一排没有另一段拍到那个方向）原样保留，提醒车主补拍。几段之间轻微统一亮度和白平衡（`color.py`）。
+  3. 去掉拍摄者（`erase.py`）：以拍摄者为中心切透视图，人像分割（U²-Net human seg）找出车窗外的人，只把人那一块用 LaMa 按周围补上，再贴回全景。从尾门拍、人太大（占透视图 30% 以上）的不补，提醒车主补拍。两个模型第一次用时下载到 `.models/`（或 `RENTALINK_MODELS`）。几段之间轻微统一亮度和白平衡（`color.py`）。
   4. 旋转已知后两两求平移方向，合成每段在车里的位置；AI 给的区域用来筛掉不合理的方向。
   5. 每段估深度（Depth Anything V2 室内版，ONNX，约 390 MB，第一次用时下载到仓库根目录 `.models/`），并用深度定位置的尺度（`depth.py`）。
-  输出每段：转正的全景 `<id>-<suffix>.jpg`、深度图 `<id>-<suffix>-depth.png`（毫米，红 = 高 8 位、绿 = 低 8 位）；打印 `{nodes: [{id, file, depth, position, method, zone, personYaw}], warnings}`，位置是 x 右、y 下、z 前；method 是 `pair`（盖掉了）/ `partial`（盖掉一部分）/ `none`（没盖）/ null（画面里没有拍摄者）；personYaw 是拍摄者在转正后全景里的方位角（度，车头 0、右为正），车主页「查看」用它转到那个方向。warnings：`patched:<id>`（盖过，两段相机位置不同，边上的窗框立柱可能有重影，请车主看一眼）、`person_left:<id>`（拍摄者还在，需要补拍）、`unplaced:<id>`（和别的段对不上，位置是估的）。
+  输出每段：转正的全景 `<id>-<suffix>.jpg`、深度图 `<id>-<suffix>-depth.png`（毫米，红 = 高 8 位、绿 = 低 8 位）；打印 `{nodes: [{id, file, depth, position, method, zone, personYaw}], warnings}`，位置是 x 右、y 下、z 前；method 是 `erased`（车窗外的拍摄者用人像分割找出来、按周围补掉了）/ `none`（人太大没补）/ null（画面里没有拍摄者）；personYaw 是拍摄者在转正后全景里的方位角（度，车头 0、右为正），车主页「查看」用它转到那个方向。warnings：`erased:<id>`（补过，请车主看一眼）、`person_left:<id>`（人太大没补，需要补拍）、`unplaced:<id>`（和别的段对不上，位置是估的）。
 
 坐标约定：等距柱状图 x 右、y 下、z 前（和 ffmpeg v360 一致）。

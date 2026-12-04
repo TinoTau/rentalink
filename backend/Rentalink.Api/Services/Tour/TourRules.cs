@@ -92,10 +92,6 @@ public static class TourRules
     }
 
     /// <summary>补拍的做法：两段相机要在同一个位置，拍摄者换一边站。</summary>
-    private static readonly LocalText ReshootHow = new(
-        "补拍方法：从同一排另一侧（尾门就换到尾门另一边）再拍一段，把相机伸到和这一段差不多的位置，拍摄者站的方向要和这一段不同。上传后会自动重新生成。",
-        "How to reshoot: take another clip of the same row from the other side (for the tailgate, from the other side of the opening), with the camera at about the same spot as this clip and the person standing in a different direction. It rebuilds automatically after upload.");
-
     /// <summary>提醒（给车主页）：文字、要车主做什么、和哪个机位有关（点「查看」直接走过去、转到拍摄者原来的方向）。</summary>
     public static TourWarningDto WarningFor(Car car, string code)
     {
@@ -122,8 +118,11 @@ public static class TourRules
                 $"几段的拍摄时间相差超过 1 小时，光线可能变了。建议在同一时段重拍「{label}」。",
                 $"The clips were shot more than an hour apart, so the light may have changed. Consider reshooting \"{label}\" at the same time as the others."),
             "person_left" => Text.L(
-                $"「{label}」里的拍摄者没能盖掉：这一排没有另一段能补这个方向（不会用 AI 画）。请补拍。{ReshootHow.Zh}",
-                $"The person holding the camera is still visible in \"{label}\": no other clip of this row covers that direction (nothing is painted in by AI). Please reshoot. {ReshootHow.En}"),
+                $"「{label}」里的拍摄者没有抹掉：人离镜头太近、占了大半个画面（比如从尾门伸进去、人就站在旁边），补出来会是一大块模糊，所以原样保留。想去掉的话补拍：人站远一点，只把杆子伸进来。",
+                $"The person holding the camera is still in \"{label}\": they are too close and fill much of the view (for example at the open tailgate), so painting them out would leave a large blur and it was left as is. To remove them, reshoot standing further back with only the pole reaching in."),
+            "erased" => Text.L(
+                $"「{label}」：车窗外的拍摄者已自动抹掉，那一块窗外的景色是按周围的画面补出来的（只补窗外的人，车内不改）。点「查看」看一眼。",
+                $"\"{label}\": the person outside the window was removed automatically and that bit of the view outside was filled in from its surroundings (only the person is changed, nothing inside the car). Tap \"View\" to check."),
             "patched" => Text.L(
                 $"「{label}」：拍摄者用同一排另一段的画面盖住了，边上的窗框、立柱可能有重影。点「查看」看一眼，有重影就补拍（从另一侧再拍一段，相机伸到差不多的位置）。",
                 $"\"{label}\": the person holding the camera was covered with the other clip of the row; window frames or pillars at the edge may look doubled. Tap \"View\" to check, and reshoot if they do (another clip from the other side, camera at about the same spot)."),

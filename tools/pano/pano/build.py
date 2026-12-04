@@ -4,8 +4,8 @@
 步骤：
 1. 两两找同名点：求相对旋转（本质矩阵，换几个随机种子取最好的）。
 2. 按车身线条转正（level.car_frame）；线条少、转不准的那段，用和它对得上的另一段换算过来再微调。
-3. 去掉拍摄者（转正以后）：用同一排另一段拍到的真实画面盖掉，只需微调平移。不用图像补全模型自己画：
-   盖不住的地方原样保留并提示补拍（person_left）；盖过的提示车主检查有没有重影（patched）。统一色调。
+3. 去掉拍摄者：人像分割找出车窗外的人，用补图模型按周围补上（erase.py）；人太大补不好的原样保留并提示补拍
+   （person_left），补过的提示车主看一眼（erased）。统一色调。
 4. 旋转已知后，两两求平移方向，再合成每段的位置（pose）。
    车里左右对称（两边的座椅长得一样），同名点常把左边配到右边，算出来像是横着挪了一下。
    所以每段先按区域和从哪边车窗伸进来（拍摄者在哪边）放一个大概位置（模板），
@@ -20,8 +20,8 @@ import cv2
 import numpy as np
 from PIL import Image
 
-from . import color, depth, level, pose
-from .process import align_local, box_mask, face_front, match_colors, wrap
+from . import color, depth, erase, level, pose
+from .process import box_mask, face_front, wrap
 
 GOOD_FRAME = 0.35  # 对上车身方向的线段占比低于这个，认为单独转正不可靠
 MIN_TDIR = 80  # 平移方向至少要这么多对点支持
@@ -69,9 +69,9 @@ def template(item):
 
 
 ROWS = ('front_seats', 'second_row', 'third_row')
-PAIR_MIN = 250  # 左右两段至少这么多对同名点才算同一排的一对
-PAIR_RATIO = 1.5  # 而且要比和别的段的多这么多倍
-# 实测（Vellfire 2026-11-29）：同一排左右 347、466 对，不同排 161–198 对
+PAIR_MIN = 200  # 左右两段至少这么多对同名点才算同一排的一对
+PAIR_RATIO = 1.2  # 而且要比和别的段的多这么多倍
+# 实测（Vellfire 2026-11-29）：同一排左右 347、466 对，不同排 161–198 对；（2026-12-04）前排左右 233 对、和别的段最多 187 对，第二排 445 对
 
 
 def _side(item):
@@ -81,6 +81,22 @@ def _side(item):
         return None
     centre = wrap(b[0] + ((b[1] - b[0]) % 360) / 2 - float(ws))
     return None if abs(centre) > 135 else ('left' if centre < 0 else 'right')
+
+
+FRONT_TOP = 25.0  # 正前方亮的窗外能一直看到这么高（度）就是前排
+
+
+def windscreen_top(eq) -> float:
+    """车头正前方（±12°）亮的窗外最高能看到多高（俯仰角，度）。
+    前排离前挡风玻璃很近，抬头 40–50° 还是窗外；第二排隔着前排座椅，只有水平线附近一小条；第三排、尾门更低。
+    （2026-12-04 实测：前排 41°、51°，第二排 6°，尾门 1°。）AI 数「前面隔着几排座椅」常数错，这个不会。"""
+    h, w = eq.shape[:2]
+    x0, x1 = int((180 - 12) / 360 * w), int((180 + 12) / 360 * w)
+    value = np.median(eq[:, x0:x1].max(axis=2).astype(np.float32), axis=1)
+    pitch = 90 - (np.arange(h) + 0.5) / h * 180
+    bright = (value > 200) & (pitch > -5) & (pitch < 70)
+    run = np.convolve(bright.astype(int), np.ones(max(3, h // 180)), 'same') >= max(3, h // 180)
+    return float(pitch[run].max()) if run.any() else -90.0
 
 
 def assign_rows(items, inliers, log=print):
@@ -298,7 +314,23 @@ def build(request: dict, log=lambda *_: None) -> dict:
         if r is not None:
             rel[(i, j)] = r
 
-    # 2b. 核对每段在哪一排（左右成对、每个车窗一段），后面去拍摄者、定位置都按核对后的排
+    # 2b. 前排看正前方能看到很高的前挡风（windscreen_top），这比 AI 的票数可靠：前排的票加重，不是前排的去掉前排的票
+    for it in items:
+        if it.get('zoneFixed'):
+            continue
+        top = windscreen_top(raw[it['id']])
+        votes = dict(it.get('zoneVotes') or {it.get('zone'): 1})
+        if top >= FRONT_TOP:
+            votes['front_seats'] = votes.get('front_seats', 0) + 5
+            it['zone'] = 'front_seats' if it.get('zone') in ROWS else it.get('zone')
+        else:
+            votes.pop('front_seats', None)
+            if it.get('zone') == 'front_seats':
+                it['zone'] = max(votes, key=votes.get) if votes else 'second_row'
+        it['zoneVotes'] = votes
+        log(f'windscreen top {it["id"][:6]} {top:.0f}° -> {it["zone"]}')
+
+    # 2c. 核对每段在哪一排（左右成对、每个车窗一段），后面去拍摄者、定位置都按核对后的排
     warnings += assign_rows(items, matched, log)
 
     # 3. 按车身转正（用原始帧）
@@ -324,12 +356,10 @@ def build(request: dict, log=lambda *_: None) -> dict:
     A = {k: frames[k][0] for k in ids}
     leveled = {k: level.apply(raw[k], A[k]) for k in ids}
 
-    # 4. 去掉拍摄者：转正以后再做。同一排的另一段已经和这一段对齐（都按车身转正了），只需在附近再微调平移，
-    #    盖上去不会因为俯仰、侧倾不同而错开。
-    #    不用图像补全模型自己画（效果不可控）：另一段盖不住的地方（同一排只有一段，或两段的人挡在同一处）原样保留，提示车主补拍。
-    #    用另一段盖的也提示车主看一眼：两段的相机位置不同，盖的那块边上如果正好有车窗框、立柱这种近处的东西，会错开出重影，
-    #    这个程序判断不准（实测两排的视差都有 4–7°，有没有重影要看接缝上碰巧有什么），由车主看了决定要不要补拍。
-    log('compose')
+    # 4. 去掉拍摄者（erase.py）：找出车窗外的人，用周围的画面补上。不再用同一排另一段的画面去盖：
+    #    两段相机相距约一米，车里的东西离相机很近，同一个方向在另一段里是完全不同的东西，盖上去一定错位（2026-12-05 实测）。
+    #    人太大（从尾门拍、人站在镜头旁边）补不好，原样保留，提示补拍。
+    log('erase')
     methods, person_yaw = {}, {}
     for it in items:
         k = it['id']
@@ -337,29 +367,21 @@ def build(request: dict, log=lambda *_: None) -> dict:
             methods[k] = None
             continue
         h, w = leveled[k].shape[:2]
-        remaining = level.apply(box_mask(w, h, person[k]), A[k])
-        person_yaw[k] = _centre_yaw(remaining)
-        out_img = leveled[k].astype(np.float32)
-        method = None
-        for o in items:
-            if o['id'] == k or o.get('zone') != it.get('zone') or remaining.max() < 0.01:
-                continue
-            other = level.apply(box_mask(w, h, person[o['id']]), A[o['id']]) if o['id'] in person else np.zeros((h, w), np.float32)
-            if (remaining * (1 - other)).max() < 0.5:  # 这一段的人挡在同一个地方，帮不上忙
-                continue
-            img = align_local(leveled[k], leveled[o['id']], remaining, other)
-            use = remaining * (1 - other)
-            img = match_colors(img, leveled[k], np.maximum(remaining, other) < 0.01)
-            out_img = out_img * (1 - use[..., None]) + img * use[..., None]
-            remaining = remaining * other
-            method = 'pair'
-        leveled[k] = np.clip(out_img, 0, 255).astype(np.uint8)
-        if remaining.max() > 0.5:
+        person_yaw[k] = _centre_yaw(level.apply(box_mask(w, h, person[k]), A[k]))
+        if _side(it) is None:  # 从尾门伸进来：人就站在镜头后面，占了大半个画面，补不好
+            methods[k] = 'none'
             warnings.append(f'person_left:{k}')
-            method = 'none' if method is None else 'partial'
-        elif method == 'pair':
-            warnings.append(f'patched:{k}')
-        methods[k] = method
+            continue
+        erased, area = erase.erase(raw[k], person[k])
+        if area == 0:
+            methods[k] = None
+        elif area > erase.MAX_AREA:
+            methods[k] = 'none'
+            warnings.append(f'person_left:{k}')
+        else:
+            methods[k] = 'erased'
+            leveled[k] = level.apply(erased, A[k])
+            warnings.append(f'erased:{k}')
     for k, img in zip(ids, color.harmonize([leveled[k] for k in ids])):
         leveled[k] = img
 

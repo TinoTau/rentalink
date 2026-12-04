@@ -22,12 +22,12 @@ public sealed record PanoAnalysis(DateTimeOffset? CapturedAt, List<string> Probl
 /// <summary>ZoneVotes：几帧里 AI 各判成哪一排；ZoneFixed：车主手动改过，build 核对排时不动它。</summary>
 public sealed record PanoBuildItem(string Id, string Image, double WindscreenYaw, double[]? Person, string? Zone, Dictionary<string, int>? ZoneVotes = null, bool ZoneFixed = false);
 
-/// <summary>build 的一个机位：转正后的全景、深度图（文件名，在 outDir 里）、位置（x 右、y 下、z 前）、去拍摄者的方式（pair / partial / none / null）、拍摄者所在方位角。</summary>
-/// <summary>Method：pair（拍摄者用同一排另一段盖掉了）、none / partial（没盖住或只盖了一部分）、null（画面里没有人）。
+/// <summary>build 的一个机位：转正后的全景、深度图（文件名，在 outDir 里）、位置（x 右、y 下、z 前）、去拍摄者的方式（erased / none / null）、拍摄者所在方位角。</summary>
+/// <summary>Method：erased（车窗外的拍摄者用周围的画面补掉了；旧数据可能是 pair / partial）、none（人太大，没有补）、null（画面里没有人）。
 /// PersonYaw：拍摄者在转正后全景里的方位角（度），车主检查时直接转到那个方向。</summary>
 public sealed record PanoBuildNode(string Id, string File, string Depth, double[] Position, string? Method, string? Zone, double? PersonYaw = null);
 
-/// <summary>Warnings 是代码:拍摄 id（person_left、patched、unplaced），展示时见 TourRules.Warning。</summary>
+/// <summary>Warnings 是代码:拍摄 id（person_left、erased、unplaced；旧数据还有 patched），展示时见 TourRules.Warning。</summary>
 public sealed record PanoBuildResult(List<PanoBuildNode> Nodes, List<string> Warnings);
 
 public sealed class PanoToolException(string zh, string en) : LocalizedException(zh, en);
@@ -55,6 +55,13 @@ public sealed class PanoTool(IOptions<PanoOptions> options, IWebHostEnvironment 
         var input = JsonSerializer.Serialize(new { items, outDir, suffix }, Json);
         var output = await RunAsync(["build"], input, cancellationToken);
         return JsonSerializer.Deserialize<PanoBuildResult>(output, Json)!;
+    }
+
+    /// <summary>车外 360：source 里按时间排好的帧 → outDir 里等角度的 full/small 两套画面。</summary>
+    public async Task<Rentalink.Api.Services.Spin.SpinResult> SpinAsync(string source, string outDir, CancellationToken cancellationToken)
+    {
+        var output = await RunAsync(["spin", source, outDir], null, cancellationToken);
+        return JsonSerializer.Deserialize<Rentalink.Api.Services.Spin.SpinResult>(output, Json)!;
     }
 
     private async Task<string> RunAsync(IReadOnlyList<string> arguments, string? stdin, CancellationToken cancellationToken)

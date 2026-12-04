@@ -12,6 +12,7 @@ import { OwnerHomePage } from './pages/owner/OwnerHomePage'
 import { OwnerLoginPage } from './pages/owner/OwnerLoginPage'
 import { OwnerPhotosPage } from './pages/owner/OwnerPhotosPage'
 import { OwnerProfilePage } from './pages/owner/OwnerProfilePage'
+import { OwnerSpinPage } from './pages/owner/OwnerSpinPage'
 import { OwnerTourPage } from './pages/owner/OwnerTourPage'
 import { OwnerRequestsPage } from './pages/owner/OwnerRequestsPage'
 import { OwnerRequestPage } from './pages/owner/OwnerRequestPage'
@@ -36,6 +37,8 @@ export default function App() {
       <Route path="/owner/cars/:carId" element={<RequireOwner><OwnerCarPage /></RequireOwner>} />
       <Route path="/owner/cars/:carId/photos" element={<RequireOwner><OwnerPhotosPage /></RequireOwner>} />
       <Route path="/owner/cars/:carId/tour" element={<RequireOwner><OwnerTourPage /></RequireOwner>} />
+
+      <Route path="/owner/cars/:carId/spin" element={<RequireOwner><OwnerSpinPage /></RequireOwner>} />
       <Route path="/owner/cars/:carId/handovers" element={<RequireOwner><OwnerHandoversPage /></RequireOwner>} />
       <Route path="/owner/requests" element={<RequireOwner><OwnerRequestsPage /></RequireOwner>} />
       <Route path="/owner/requests/:requestId" element={<RequireOwner><OwnerRequestPage /></RequireOwner>} />

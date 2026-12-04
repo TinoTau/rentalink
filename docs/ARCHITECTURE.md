@@ -26,7 +26,7 @@
 
 全景图像处理：
 
-- Python 3 命令行 `tools/pano/cli.py`（numpy、scipy、Pillow、OpenCV、onnxruntime、telemetry-parser），加 ffmpeg / ffprobe；深度模型（Depth Anything V2 室内版，约 390 MB）第一次用时下载到仓库根目录 `.models/`（不用图像补全模型：拍摄者只用另一段的真实画面盖掉）
+- Python 3 命令行 `tools/pano/cli.py`（numpy、scipy、Pillow、OpenCV、onnxruntime、telemetry-parser），加 ffmpeg / ffprobe；深度模型（Depth Anything V2 室内版，约 390 MB）第一次用时下载到仓库根目录 `.models/`；去拍摄者用人像分割（U²-Net human seg，约 170 MB）+ 补图（LaMa，约 90 MB），也是第一次用时下载（服务器上在 models 数据卷）
 - 由后端像调用 ffmpeg 一样调用，不是网络服务
 
 ---

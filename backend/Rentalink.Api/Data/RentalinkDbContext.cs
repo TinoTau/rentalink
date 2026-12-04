@@ -42,6 +42,8 @@ public class RentalinkDbContext(DbContextOptions<RentalinkDbContext> options) : 
             entity.Json(x => x.Insurance);
             entity.Json(x => x.TourNodes);
             entity.Json(x => x.TourWarnings);
+            entity.Json(x => x.SpinWarnings);
+            entity.Json(x => x.SpinError);
             entity.Json(x => x.TourError);
         });
 

@@ -3,6 +3,7 @@ import { Link, Navigate, useParams } from 'react-router-dom'
 import { Loading } from '../components/Loading'
 import { PageHeader } from '../components/PageHeader'
 import { PhotoGallery } from '../components/PhotoGallery'
+import { SpinViewer } from '../components/SpinViewer'
 import { useLang, useTerm } from '../i18n'
 import { placeName } from '../lib/places'
 import { useCar } from '../lib/useCar'
@@ -67,6 +68,13 @@ export function CarDetailPage() {
           <div><b className="big">${car.dailyRate}</b> <span className="muted">{t(`NZD / 天，最少 ${car.minDays} 天`, `NZD / day, minimum ${car.minDays} days`)}</span></div>
           <Link className="btn" to={`/cars/${car.id}/intent`}>{t('填写租赁意向', 'Request this car')}</Link>
         </div>
+
+        {car.spin && (
+          <section className="card pad">
+            <h2>{t('车外 360°', 'Exterior 360°')}</h2>
+            <SpinViewer key={car.spin.version} carId={car.id} spin={car.spin} />
+          </section>
+        )}
 
         {car.tour.length > 0 && (
           <section className="card pad">

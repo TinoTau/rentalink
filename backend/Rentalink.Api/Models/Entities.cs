@@ -131,6 +131,17 @@ public class Car
     /// <summary>上次生成漫游失败的原因，中英两份。</summary>
     public LocalText? TourError { get; set; }
 
+    /// <summary>车外 360（绕车一圈的视频 → 等角度的一组画面）。版本号每次重新生成加一，0 表示还没有。</summary>
+    public int SpinVersion { get; set; }
+    public int SpinFrames { get; set; }
+    public int SpinWidth { get; set; }
+    public int SpinHeight { get; set; }
+    /// <summary>往左拖是下一张（由拍摄时绕车的方向决定），拖动时车身跟着手指转。</summary>
+    public bool SpinDragLeftNext { get; set; } = true;
+    public List<string> SpinWarnings { get; set; } = [];
+    public bool SpinBuilding { get; set; }
+    public LocalText? SpinError { get; set; }
+
     public DateTimeOffset CreatedAt { get; set; }
 }
 

@@ -1,5 +1,5 @@
-import { api, uploadWithProgress } from './client'
-import type { CarInputDto, HireRegisterDto, HireRegisterRowDto, LoginDto, NewCarDto, ProfileDto, RegisterDto } from './generated'
+import { api, uploadFormWithProgress, uploadWithProgress } from './client'
+import type { CarInputDto, HireRegisterDto, HireRegisterRowDto, LoginDto, NewCarDto, ProfileDto, RegisterDto, SpinStateDto } from './generated'
 import type {
   CarDocument,
   Handover,
@@ -52,6 +52,14 @@ export const ownerApi = {
 
   tour: (carId: string) => api.get<TourState>(`/api/owner/cars/${carId}/tour`),
   /** 一次传一段视频；几段一起选时逐段上传。拍的是哪个位置由后台 AI 判断。 */
+  /** 车外 360 */
+  spin: (carId: string) => api.get<SpinStateDto>(`/api/owner/cars/${carId}/spin`),
+  uploadSpin: (carId: string, frames: Blob[], onProgress: (ratio: number) => void) => {
+    const body = new FormData()
+    frames.forEach((f, i) => body.append('frames', f, `${String(i).padStart(3, '0')}.jpg`))
+    return uploadFormWithProgress<SpinStateDto>(`/api/owner/cars/${carId}/spin`, body, onProgress)
+  },
+  deleteSpin: (carId: string) => api.delete<SpinStateDto>(`/api/owner/cars/${carId}/spin`),
   uploadTour: (carId: string, file: File, onProgress: (ratio: number) => void) =>
     uploadWithProgress<TourState>(`/api/owner/cars/${carId}/tour`, file, onProgress),
   deleteTour: (carId: string, captureId: string) => api.delete(`/api/owner/cars/${carId}/tour/${captureId}`),

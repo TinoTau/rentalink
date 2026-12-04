@@ -77,6 +77,13 @@ export const api = {
  * onProgress 收到 0–1。错误信息和 api 其他方法一样取 ProblemDetails 的 detail。
  */
 export function uploadWithProgress<T>(url: string, file: File, onProgress: (ratio: number) => void): Promise<T> {
+  const body = new FormData()
+  body.append('file', file)
+  return uploadFormWithProgress<T>(url, body, onProgress)
+}
+
+/** 同上，自己组表单（车外 360 一次传几百张画面）。 */
+export function uploadFormWithProgress<T>(url: string, body: FormData, onProgress: (ratio: number) => void): Promise<T> {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest()
     xhr.open('POST', withLang(url))
@@ -88,8 +95,6 @@ export function uploadWithProgress<T>(url: string, file: File, onProgress: (rati
       else reject(new Error(readProblem(xhr.responseText) || `${xhr.status} ${xhr.statusText}`))
     }
     xhr.onerror = () => reject(new Error(currentLang() === 'en' ? 'Upload interrupted. Check the connection and try again.' : '上传中断，请检查网络后重试'))
-    const body = new FormData()
-    body.append('file', file)
     xhr.send(body)
   })
 }

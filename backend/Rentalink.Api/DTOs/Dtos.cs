@@ -129,6 +129,8 @@ public sealed record CarDto(
     /// <summary>车内漫游的机位，从车头到车尾，第一个是打开时站的位置。为空表示还没有生成。</summary>
     List<TourNodeDto> Tour,
     int TourVersion,
+    /// <summary>车外 360，还没有为 null。</summary>
+    SpinDto? Spin,
     OwnerDto Owner,
     /// <summary>车辆证照（租户页「车辆证照」）：都是车主拍照、AI 识别、车主确认过的；任何一项过期或缺失，车就不会出现在租户列表里。</summary>
     CarPapersDto Papers);
@@ -268,6 +270,15 @@ public sealed record TourCaptureDto(
     DateTimeOffset CreatedAt);
 
 /// <summary>Busy：还有拍摄在排队或处理；Building：正在生成漫游。</summary>
+/// <summary>
+/// 车外 360：Frames 张等角度的画面，第 i 张是 /api/cars/{id}/spin/{size}/{i}?v={Version}（size：full 长边 1280，small 长边 640）。
+/// DragLeftNext：往左拖是下一张。
+/// </summary>
+public sealed record SpinDto(int Version, int Frames, int Width, int Height, bool DragLeftNext);
+
+/// <summary>车主的车外 360 页面：现在的成品、是否正在处理、提示（已翻译）、上次失败原因、拍摄要求、上传限制。</summary>
+public sealed record SpinStateDto(SpinDto? Spin, bool Building, List<string> Warnings, string? Error, List<string> Guide, int MinFrames, int MaxFrames);
+
 public sealed record TourStateDto(
     List<TourCaptureDto> Captures,
     List<string> Guide,

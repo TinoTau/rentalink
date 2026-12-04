@@ -5,6 +5,7 @@ import type { CarInputDto } from '../../api/generated'
 import { DocumentCard } from '../../components/DocumentCard'
 import { Loading } from '../../components/Loading'
 import { PhotoGallery } from '../../components/PhotoGallery'
+import { SpinViewer } from '../../components/SpinViewer'
 import { PageHeader } from '../../components/PageHeader'
 import { useToast } from '../../components/toast'
 import { termOptions, useLang, useTerm } from '../../i18n'
@@ -21,6 +22,8 @@ export function OwnerCarPage() {
   const { t } = useLang()
   const { data, error, reload } = useLoad(() => ownerApi.car(carId), [carId])
   const guide = useLoad(ownerApi.guide, [])
+  // TSL 是车主本人的证书（每个车主一份），也放在这里，免得到处找
+  const ownerDocs = useLoad(ownerApi.ownerDocuments, [])
 
   if (error) return <div className="page"><main><div className="flag bad">{error}</div><Link className="chip" to="/owner">‹ {t('返回', 'Back')}</Link></main></div>
   if (!data || !guide.data) return <Loading />
@@ -44,12 +47,21 @@ export function OwnerCarPage() {
             <div key={i.key} className={`flag ${flagOf(i)}`}>{i.label}: {i.detail}</div>
           ))}
           <p className="hint">{t(
-            'TSL 在「我的资料」里登记。有一项过期或缺少，车辆就不会出现在租户列表里。',
-            'The TSL is registered under "My details". If anything is expired or missing, the car won\'t appear to renters.',
+            '有一项过期或缺少，车辆就不会出现在租户列表里。TSL 证书是你本人的，所有车共用一份，在下面第 1 步或「我的资料」里上传。',
+            'If anything is expired or missing, the car won\'t appear to renters. The TSL certificate is yours and covers all your cars; upload it in step 1 below or under "My details".',
           )}</p>
         </section>
 
         <h2 className="section-title">{t('1. 拍资料（AI 识别后核对）', '1. Documents (AI reads them, you check)')}</h2>
+        {ownerDocs.data && guide.data.documents.filter((k) => k.scope === 'owner').map((k) => (
+          <DocumentCard
+            key={`${k.key}-${ownerDocs.data!.find((d) => d.kind === k.key)?.id ?? 'none'}`}
+            kind={k}
+            document={ownerDocs.data!.find((d) => d.kind === k.key)}
+            compliance={data.compliance.find((c) => c.key === k.key)}
+            onChanged={() => { ownerDocs.reload(); reload() }}
+          />
+        ))}
         {guide.data.documents.filter((k) => k.scope === 'car').map((k) => (
           <DocumentCard
             key={`${k.key}-${data.documents.find((d) => d.kind === k.key)?.id ?? 'none'}`}
@@ -68,6 +80,12 @@ export function OwnerCarPage() {
           <PhotoGallery car={car} empty={<p className="hint">{t('还没有外观照片。', 'No exterior photos yet.')}</p>} />
           <Link className="btn ghost" to={`/owner/cars/${car.id}/photos`}>{car.photos.length > 0 ? t('重拍或补拍外观照片', 'Reshoot exterior photos') : t('开始拍外观照片', 'Shoot exterior photos')}</Link>
         </section>
+        <section className="card pad owner-media">
+          <div className="sum"><strong>{t('车外 360°', 'Exterior 360°')}</strong><span className={`tag ${car.spin ? 'ok' : ''}`}>{car.spin ? t('已生成', 'Ready') : t('未拍', 'Not shot')}</span></div>
+          {car.spin && <SpinViewer key={car.spin.version} carId={car.id} spin={car.spin} />}
+          <Link className="btn ghost" to={`/owner/cars/${car.id}/spin`}>{car.spin ? t('管理车外 360（重拍、删除）', 'Manage the exterior 360 (reshoot, delete)') : t('拍一段绕车视频做车外 360', 'Film a walk-around for the exterior 360')}</Link>
+        </section>
+
         <section className="card pad owner-media">
           <div className="sum"><strong>{t('车内全景（Insta360 X5）', 'Interior panorama (Insta360 X5)')}</strong><span className={`tag ${car.tour.length > 0 ? 'ok' : ''}`}>{car.tour.length > 0 ? t(`${car.tour.length} 个位置`, `${car.tour.length} spots`) : t('未拍', 'Not shot')}</span></div>
           <p className="hint">{t('每个车窗拍一段视频，一起上传；后台自动认出位置、盖掉拍摄者，生成可以在车里走动的漫游。', 'Shoot one clip from each window and upload them together; the site works out where each was taken, removes the person holding the camera and builds a walk-through.')}</p>

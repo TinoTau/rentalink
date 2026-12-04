@@ -42,9 +42,10 @@ GET /api/cars/{carId}/photos/{photoId}/file   登记外观照片（只给当前�
 GET /api/cars/{carId}/policy                  保单原件
 GET /api/cars/{carId}/tour/{nodeId}?v=        漫游机位全景图（地址带版本号，长期缓存）
 GET /api/cars/{carId}/tour/{nodeId}/depth?v=  机位深度图（PNG，毫米：红 = 高 8 位，绿 = 低 8 位）
+GET /api/cars/{carId}/spin/{size}/{index}?v=   车外 360 的第 index 张（size：full 长边 1280 / small 长边 640；地址带版本号，长期缓存）
 ```
 
-`CarDto`：基本参数、价格规则、`kmIncluded {zh, en}`、`pickups / returns [{zh, en, fee}]`、`rules[]`、`insurance`（含 `pdf`：保单是 PDF 时为地址，否则 null；`pages`）、`photos[]`（8 个外观角度，按角度顺序，不含仪表盘）、`tour[]`（机位：id、label、src、depth（深度图地址，旧数据为 null）、position [x 右, y 下, z 前]、lowLight、personYaw（拍摄者在全景里的方位角，度，车头 0、右为正；没有为 null），车头在前）、`tourVersion`、`owner`（合同用：name、fullName、tradingName、tsl、address、phone、email）、`papers`（regoExpiry、wofExpiry、fitnessType（WOF / COF / null）、odometerKm、odometerReadOn、tslExpiry：车辆证照，租户页显示；保单到期日在 insurance.expiry）。
+`CarDto`：基本参数、价格规则、`kmIncluded {zh, en}`、`pickups / returns [{zh, en, fee}]`、`rules[]`、`insurance`（含 `pdf`：保单是 PDF 时为地址，否则 null；`pages`）、`photos[]`（8 个外观角度，按角度顺序，不含仪表盘）、`tour[]`（机位：id、label、src、depth（深度图地址，旧数据为 null）、position [x 右, y 下, z 前]、lowLight、personYaw（拍摄者在全景里的方位角，度，车头 0、右为正；没有为 null），车头在前）、`tourVersion`、`spin`（车外 360：version、frames、width、height、dragLeftNext（往左拖是下一张）；还没有为 null）、`owner`（合同用：name、fullName、tradingName、tsl、address、phone、email）、`papers`（regoExpiry、wofExpiry、fitnessType（WOF / COF / null）、odometerKm、odometerReadOn、tslExpiry：车辆证照，租户页显示；保单到期日在 insurance.expiry）。
 
 ## 3. 车主：车辆和登记资料
 
@@ -130,6 +131,9 @@ GET  /api/handovers/{handoverId}/photos/{photoId}/file    公开
 ## 6. 车主：车内全景
 
 ```http
+GET    /api/owner/cars/{carId}/spin                  → SpinStateDto：spin（同 CarDto.spin）、building、warnings[]（已翻译）、error、guide[]（拍摄要求）、minFrames、maxFrames
+POST   /api/owner/cars/{carId}/spin                  multipart：frames（24–400 张 JPEG，每张 ≤ 3 MB，按上传顺序就是视频里的时间顺序）。浏览器在本地从视频里抽帧，视频本身不上传。后台（tools/pano spin）找回到起点的一帧、按移动量挑出等角度的 72 张、防抖，发布新版本并删掉上传的帧和旧版本 → SpinStateDto（building = true）；正在处理时 409
+DELETE /api/owner/cars/{carId}/spin                  删除车外 360 → SpinStateDto
 GET    /api/owner/cars/{carId}/tour                  → TourStateDto
 POST   /api/owner/cars/{carId}/tour                  file（.insv，最大 8 GB），一次一段 → TourStateDto
 PUT    /api/owner/cars/{carId}/tour/{captureId}/zone { zone } → TourStateDto   AI 认错位置时车主改正，改完重新生成

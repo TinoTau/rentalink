@@ -101,6 +101,7 @@ public sealed class CarPresenter(RentalinkDbContext db)
             listingPhotos.Where(p => p.Angle != "dashboard").Select(Photo).ToList(),
             car.TourNodes.Select(n => Node(car, n)).ToList(),
             car.TourVersion,
+            Spin(car),
             new OwnerDto(owner.Name, owner.FullName, owner.TradingName, owner.TslNumber, owner.Address, owner.Phone, owner.Email),
             new CarPapersDto(car.RegoExpiry, car.WofExpiry, car.OdometerKm, car.OdometerReadOn, owner.TslExpiry, car.FitnessType));
     }
@@ -153,6 +154,19 @@ public sealed class CarPresenter(RentalinkDbContext db)
         capture.CapturedAt,
         capture.Error?.ToString(),
         capture.CreatedAt);
+
+    public static SpinDto? Spin(Car car) => car.SpinVersion > 0
+        ? new SpinDto(car.SpinVersion, car.SpinFrames, car.SpinWidth, car.SpinHeight, car.SpinDragLeftNext)
+        : null;
+
+    public static SpinStateDto SpinState(Car car) => new(
+        Spin(car),
+        car.SpinBuilding,
+        car.SpinWarnings.Select(Rentalink.Api.Services.Spin.SpinRules.Warning).ToList(),
+        car.SpinError?.ToString(),
+        Rentalink.Api.Services.Spin.SpinRules.Guide(),
+        Rentalink.Api.Services.Spin.SpinRules.MinFrames,
+        Rentalink.Api.Services.Spin.SpinRules.MaxFrames);
 
     public static TourStateDto Tour(Car car, IReadOnlyList<TourCapture> captures, bool aiEnabled) => new(
         captures.Select(Capture).ToList(),

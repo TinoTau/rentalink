@@ -37,6 +37,7 @@ export type CarDto = {
     photos: Array<CarPhotoDto>;
     tour: Array<TourNodeDto>;
     tourVersion: number;
+    spin: null | SpinDto;
     owner: OwnerDto;
     papers: CarPapersDto;
 };
@@ -522,6 +523,24 @@ export type SessionUserDto = {
     tslExpiry: null | string;
 };
 
+export type SpinDto = {
+    version: number;
+    frames: number;
+    width: number;
+    height: number;
+    dragLeftNext: boolean;
+};
+
+export type SpinStateDto = {
+    spin: null | SpinDto;
+    building: boolean;
+    warnings: Array<string>;
+    error: null | string;
+    guide: Array<string>;
+    minFrames: number;
+    maxFrames: number;
+};
+
 export type SubmitRequestDto = {
     secret: string;
     intent: RentalIntent;
@@ -743,6 +762,24 @@ export type GetApiCarsByCarIdPolicyData = {
 };
 
 export type GetApiCarsByCarIdPolicyResponses = {
+    /**
+     * OK
+     */
+    200: unknown;
+};
+
+export type GetApiCarsByCarIdSpinBySizeByIndexData = {
+    body?: never;
+    path: {
+        carId: string;
+        size: string;
+        index: number;
+    };
+    query?: never;
+    url: '/api/cars/{carId}/spin/{size}/{index}';
+};
+
+export type GetApiCarsByCarIdSpinBySizeByIndexResponses = {
     /**
      * OK
      */
@@ -1438,6 +1475,62 @@ export type DeleteApiOwnerRentersByRenterIdRecordsByRecordIdResponses = {
 };
 
 export type DeleteApiOwnerRentersByRenterIdRecordsByRecordIdResponse = DeleteApiOwnerRentersByRenterIdRecordsByRecordIdResponses[keyof DeleteApiOwnerRentersByRenterIdRecordsByRecordIdResponses];
+
+export type DeleteApiOwnerCarsByCarIdSpinData = {
+    body?: never;
+    path: {
+        carId: string;
+    };
+    query?: never;
+    url: '/api/owner/cars/{carId}/spin';
+};
+
+export type DeleteApiOwnerCarsByCarIdSpinResponses = {
+    /**
+     * OK
+     */
+    200: SpinStateDto;
+};
+
+export type DeleteApiOwnerCarsByCarIdSpinResponse = DeleteApiOwnerCarsByCarIdSpinResponses[keyof DeleteApiOwnerCarsByCarIdSpinResponses];
+
+export type GetApiOwnerCarsByCarIdSpinData = {
+    body?: never;
+    path: {
+        carId: string;
+    };
+    query?: never;
+    url: '/api/owner/cars/{carId}/spin';
+};
+
+export type GetApiOwnerCarsByCarIdSpinResponses = {
+    /**
+     * OK
+     */
+    200: SpinStateDto;
+};
+
+export type GetApiOwnerCarsByCarIdSpinResponse = GetApiOwnerCarsByCarIdSpinResponses[keyof GetApiOwnerCarsByCarIdSpinResponses];
+
+export type PostApiOwnerCarsByCarIdSpinData = {
+    body: {
+        frames?: Array<IFormFile>;
+    };
+    path: {
+        carId: string;
+    };
+    query?: never;
+    url: '/api/owner/cars/{carId}/spin';
+};
+
+export type PostApiOwnerCarsByCarIdSpinResponses = {
+    /**
+     * OK
+     */
+    200: SpinStateDto;
+};
+
+export type PostApiOwnerCarsByCarIdSpinResponse = PostApiOwnerCarsByCarIdSpinResponses[keyof PostApiOwnerCarsByCarIdSpinResponses];
 
 export type GetApiOwnerCarsByCarIdTourData = {
     body?: never;

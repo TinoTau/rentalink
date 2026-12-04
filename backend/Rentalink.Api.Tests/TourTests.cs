@@ -67,11 +67,16 @@ public class TourTests(ApiFactory factory) : IClassFixture<ApiFactory>
     [Fact]
     public void Photographer_position_comes_from_the_pole_not_the_ai_box()
     {
-        // AI 把拍摄者读在 40–70°（偏了），陀螺仪说杆子在 90°；车头在 -90° → 拍摄者在正后方 → 从尾门伸进来的，第三排
-        var review = new TourReview(true, "second_row", -90, [40, 70, 0, 30], false, 1).WithPole(90);
+        // AI 把拍摄者读在 40–70°（偏了），陀螺仪说杆子在 90°
+        var review = new TourReview(true, "second_row", -20, [40, 70, 0, 30], false, 1).WithPole(90);
         Assert.Equal([68, 112, -15, 40], review.Person);
-        Assert.Equal("third_row", review.Zone);
-        Assert.Equal("second_row", new TourReview(true, "second_row", 0, [40, 70, 0, 30], false, 1).WithPole(90).Zone);
+        // 从侧窗伸进来：车头在杆子 ±90° 之一，取离 AI 读数（-20°，偏了 20°）近的 0°；拍摄者在侧面 → 按前面隔几排算
+        Assert.Equal((0.0, "second_row"), (review.WindscreenYaw!.Value, review.Zone));
+        // 2026-12-04：从副驾车窗伸进去，AI 把车头读成 -150°（实际约 180°）→ 取 176°
+        Assert.Equal(176.3, new TourReview(true, "front_seats", -150, null, false, 0).WithPole(86.3).WindscreenYaw!.Value, 1);
+        // 从尾门伸进来：车头就在杆子正对面，不管 AI 读成多少；拍摄者在正后方 → 第三排
+        var tailgate = new TourReview(true, "second_row", -177, null, false, 1, ThroughTailgate: true).WithPole(88.9);
+        Assert.Equal((-91.1, "third_row"), (Math.Round(tailgate.WindscreenYaw!.Value, 1), tailgate.Zone));
     }
 
     [Fact]
@@ -84,10 +89,11 @@ public class TourTests(ApiFactory factory) : IClassFixture<ApiFactory>
         };
         var left = TourRules.WarningFor(car, "person_left:n1");
         Assert.Equal(("reshoot", "n1", 178.0), (left.Action, left.NodeId, left.Yaw));
-        Assert.Contains("不会用 AI 画", left.Text);
-        var patched = TourRules.WarningFor(car, "patched:n2");
-        Assert.Equal(("check", "n2", -100.0), (patched.Action, patched.NodeId, patched.Yaw));
-        Assert.Contains("第二排左侧", patched.Text);
+        Assert.Contains("人站远一点", left.Text);
+        var erased = TourRules.WarningFor(car, "erased:n2");
+        Assert.Equal(("check", "n2", -100.0), (erased.Action, erased.NodeId, erased.Yaw));
+        Assert.Contains("第二排左侧", erased.Text);
+        Assert.Contains("自动抹掉", erased.Text);
     }
 
     [Fact]

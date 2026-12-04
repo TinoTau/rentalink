@@ -207,6 +207,39 @@ namespace Rentalink.Api.Data.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("snow_chains");
 
+                    b.Property<bool>("SpinBuilding")
+                        .HasColumnType("boolean")
+                        .HasColumnName("spin_building");
+
+                    b.Property<bool>("SpinDragLeftNext")
+                        .HasColumnType("boolean")
+                        .HasColumnName("spin_drag_left_next");
+
+                    b.Property<string>("SpinError")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("spin_error");
+
+                    b.Property<int>("SpinFrames")
+                        .HasColumnType("integer")
+                        .HasColumnName("spin_frames");
+
+                    b.Property<int>("SpinHeight")
+                        .HasColumnType("integer")
+                        .HasColumnName("spin_height");
+
+                    b.Property<int>("SpinVersion")
+                        .HasColumnType("integer")
+                        .HasColumnName("spin_version");
+
+                    b.Property<string>("SpinWarnings")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("spin_warnings");
+
+                    b.Property<int>("SpinWidth")
+                        .HasColumnType("integer")
+                        .HasColumnName("spin_width");
+
                     b.Property<bool>("TourBuilding")
                         .HasColumnType("boolean")
                         .HasColumnName("tour_building");

@@ -51,6 +51,19 @@ public class CarsController(RentalinkDbContext db, CarPresenter presenter, AppFi
     }
 
     /// <summary>漫游机位的全景图。地址带版本号，换图后地址就变。</summary>
+    /// <summary>车外 360 的一张（size：full / small，index 从 0 开始）。地址带版本号，可以长期缓存。</summary>
+    [HttpGet("{carId}/spin/{size}/{index:int}")]
+    public async Task<IActionResult> Spin(string carId, string size, int index, CancellationToken cancellationToken)
+    {
+        var car = await db.Cars.AsNoTracking().FirstOrDefaultAsync(c => c.Id == carId, cancellationToken);
+        if (car is null || car.SpinVersion == 0 || size is not ("full" or "small") || index < 0 || index >= car.SpinFrames)
+        {
+            return NotFound();
+        }
+
+        return this.StoredFile(files, Services.Spin.SpinProcessing.FramePath(carId, car.SpinVersion, size, index), "public, max-age=31536000, immutable");
+    }
+
     [HttpGet("{carId}/tour/{nodeId}")]
     public async Task<IActionResult> TourImage(string carId, string nodeId, CancellationToken cancellationToken)
     {

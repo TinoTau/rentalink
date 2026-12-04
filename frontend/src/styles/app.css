@@ -345,3 +345,13 @@ a.licence-shot { text-decoration: none; }
 .register-note { padding: 10px 0; border-top: 1px solid var(--line, #e5e5e5); }
 .register-note .bar { margin-top: 6px; flex-wrap: nowrap; }
 .register-note input { flex: 1; min-width: 0; }
+
+/* 车外 360：拖动旋转 */
+.spin { margin: 6px 0 10px; }
+.spin-stage { position: relative; width: 100%; background: #f2f2f2; border-radius: 12px; overflow: hidden; touch-action: pan-y; cursor: grab; user-select: none; }
+.spin-stage:active { cursor: grabbing; }
+.spin-stage img { display: block; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+.spin-loading { position: absolute; left: 12px; right: 12px; bottom: 10px; height: 4px; background: rgba(255,255,255,.6); border-radius: 2px; overflow: hidden; }
+.spin-loading span { display: block; height: 100%; background: var(--accent, #1a73e8); transition: width .2s; }
+.spin-hint { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); background: rgba(0,0,0,.55); color: #fff; font-size: 13px; padding: 4px 12px; border-radius: 14px; pointer-events: none; }
+.spin-bar { display: flex; align-items: center; justify-content: center; gap: 14px; margin-top: 6px; }

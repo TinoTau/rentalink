@@ -7,11 +7,13 @@ namespace Rentalink.Api.Services.Recognition;
 /// 一帧车内全景的判读。WindscreenYaw 为 null 表示看不到前挡风；Person 是拍摄者（人、手、杆子）的范围
 /// [方位角起, 方位角止, 俯仰角下, 俯仰角上]（度），没有为 null；Zone 见 TourRules.Zones，判断不出为 null。
 /// </summary>
-public sealed record TourReview(bool InsideCar, string? Zone, double? WindscreenYaw, double[]? Person, bool Blurry, int? SeatRowsAhead = null)
+public sealed record TourReview(bool InsideCar, string? Zone, double? WindscreenYaw, double[]? Person, bool Blurry, int? SeatRowsAhead = null, bool ThroughTailgate = false)
 {
     /// <summary>
     /// 拍摄者的左右位置改用陀螺仪算出的杆子方向（AI 按网格读角度常偏 20–30°），上下范围仍用 AI 的；
-    /// 区域按新的拍摄者位置重新推一次。没有杆子方向时原样返回。
+    /// 车头方向也按杆子方向定：杆子从侧窗伸进来时和车身垂直，车头只可能在杆子方向 ±90° 两个方向之一，取离 AI 读数近的那个；
+    /// 从尾门伸进来时车头就在杆子的正对面。AI 直接读的车头方向常偏 20–60°（2026-12-04 实测），但分左右不会错，
+    /// 偏差留给生成漫游时按车身线条细调。区域按新的位置重新推一次。没有杆子方向时原样返回。
     /// </summary>
     public TourReview WithPole(double? poleYaw)
     {
@@ -23,7 +25,12 @@ public sealed record TourReview(bool InsideCar, string? Zone, double? Windscreen
         var low = Math.Min(Person?[2] ?? -15, -15);
         var high = Math.Max(Person?[3] ?? 40, 40);
         double[] person = [TourReviewer.Wrap(pole - PoleHalfWidth), TourReviewer.Wrap(pole + PoleHalfWidth), low, high];
-        return this with { Person = person, Zone = TourReviewer.Zone(SeatRowsAhead, WindscreenYaw, person) };
+        var windscreen = ThroughTailgate
+            ? TourReviewer.Wrap(pole + 180)
+            : WindscreenYaw is double read
+                ? new[] { TourReviewer.Wrap(pole + 90), TourReviewer.Wrap(pole - 90) }.MinBy(c => Math.Abs(TourReviewer.Wrap(c - read)))
+                : (double?)null;
+        return this with { Person = person, WindscreenYaw = windscreen, Zone = TourReviewer.Zone(SeatRowsAhead, windscreen, person) };
     }
 
     /// <summary>拍摄者（人在车窗外、手和杆子伸进来）左右大概占多少度的一半。</summary>
@@ -48,6 +55,8 @@ public sealed class TourReviewer(IVisionModel model)
     private const string Request = """
         Report:
         - insideCar: is the camera inside the cabin or boot?
+        - throughTailgate: true if the camera was pushed in through the open tailgate at the back of the car (you can see the raised
+          tailgate door above the opening, the boot floor, and the person standing behind the car); false if through a side window or door.
         - seatRowsAhead: look towards the dashboard and count the rows of seats between the camera and the dashboard that you see from BEHIND
           (seat backs and headrests facing away from you). 0 if the camera is level with the front seats: the steering wheel and the front seats
           are right beside the camera with nothing between it and the dashboard. null if you cannot see the dashboard.
@@ -69,6 +78,7 @@ public sealed class TourReviewer(IVisionModel model)
             ["properties"] = new JsonObject
             {
                 ["insideCar"] = new JsonObject { ["type"] = "boolean" },
+                ["throughTailgate"] = new JsonObject { ["type"] = "boolean" },
                 ["seatRowsAhead"] = new JsonObject { ["type"] = new JsonArray("integer", "null"), ["minimum"] = 0, ["maximum"] = 3 },
                 ["windscreenYaw"] = new JsonObject { ["type"] = new JsonArray("number", "null"), ["description"] = "yaw (-180..180) at the centre of the front windscreen; null if not visible" },
                 ["person"] = new JsonObject
@@ -81,7 +91,7 @@ public sealed class TourReviewer(IVisionModel model)
                 },
                 ["blurry"] = new JsonObject { ["type"] = "boolean" }
             },
-            ["required"] = new JsonArray("insideCar", "seatRowsAhead", "windscreenYaw", "person", "blurry")
+            ["required"] = new JsonArray("insideCar", "throughTailgate", "seatRowsAhead", "windscreenYaw", "person", "blurry")
         };
         var reply = await model.RunAsync(
             System,
@@ -109,7 +119,7 @@ public sealed class TourReviewer(IVisionModel model)
 
         yaw = yaw is >= -180 and <= 180 ? yaw : null;
         var inside = Flag(input, "insideCar");
-        return new TourReview(inside, inside ? Zone(rows, yaw, person) : null, yaw, person, Flag(input, "blurry"), rows);
+        return new TourReview(inside, inside ? Zone(rows, yaw, person) : null, yaw, person, Flag(input, "blurry"), rows, Flag(input, "throughTailgate"));
     }
 
     /// <summary>

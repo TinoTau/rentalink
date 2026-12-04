@@ -61,6 +61,12 @@ tour_version       INT NOT NULL     漫游每重建一次加 1（图片地址带
 tour_nodes         JSONB NOT NULL   [{id, label, file, depth, position[x 右, y 下, z 前], lowLight}]，车头的机位在前；
                                     label 存区域代码和左右（如 front_seats:left），展示时按语言生成
 tour_warnings      JSONB NOT NULL   提醒「代码:拍摄 id」：session_gap、single_shot、unplaced（展示时转成当前语言）
+spin_version       INT NOT NULL     车外 360 的版本（0 = 没有；每次重新生成加 1，文件在 files/cars/{id}/spin/v{n}/full|small/NN.jpg）
+spin_frames, spin_width, spin_height  INT  画面张数（一般 72）和大图尺寸
+spin_drag_left_next BOOL           往左拖是下一张（由绕车方向决定）
+spin_warnings      JSONB NOT NULL   提醒代码：no_loop、few_frames、blurry、unstable、shaky
+spin_building      BOOL             正在处理（上传的帧在 files/cars/{id}/spin/source/）
+spin_error         JSONB NULL       上次失败原因（中英两份）
 tour_building      BOOLEAN NOT NULL 正在重新生成漫游
 tour_error         JSONB NULL       上次生成失败的原因 {zh, en}
 created_at         TIMESTAMPTZ NOT NULL

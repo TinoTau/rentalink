@@ -70,15 +70,20 @@ def to_yaw_pitch(d):
     return float(np.degrees(np.arctan2(d[0], d[2]))), float(np.degrees(np.arcsin(np.clip(d[1], -1, 1))))
 
 
-def tick_image(eq: np.ndarray) -> Image.Image:
-    """缩小并画上刻度：红色竖线是方位角（每 30°），蓝色横线是俯仰角。AI 据此报车头方向和人的位置。"""
-    im = Image.fromarray(eq).resize((REVIEW_W, REVIEW_W // 2))
+def tick_image(eq: np.ndarray, centre: float = 0.0) -> Image.Image:
+    """缩小并画上刻度：红色竖线是方位角（每 30°），蓝色横线是俯仰角。AI 据此报车头方向和人的位置。
+    centre：画面正中放哪个方位角（刻度仍标真实的方位角）。传拍摄者的反方向，让图的左右接缝落在拍摄者那边：
+    前挡风玻璃不会被接缝切成两半（2026-12-04 从副驾车窗伸进去拍的一段，前挡风正好在接缝上，AI 把方向读错了 55°，
+    还因此把前排判成了第三排）。"""
+    shift = int(round(-centre / 360 * eq.shape[1]))
+    im = Image.fromarray(np.roll(eq, shift, axis=1)).resize((REVIEW_W, REVIEW_W // 2))
     d = ImageDraw.Draw(im)
-    for yaw in range(-180, 181, 30):
-        x = (yaw + 180) / 360 * REVIEW_W
+    first = int(np.ceil((centre - 180) / 30) * 30)
+    for yaw in range(first, int(centre + 180) + 1, 30):
+        x = (yaw - centre + 180) / 360 * REVIEW_W
         d.line((x, 0, x, REVIEW_W // 2), fill=(255, 0, 0), width=2)
         d.rectangle((x + 2, 4, x + 46, 26), fill=(0, 0, 0))
-        d.text((x + 6, 8), str(yaw), fill=(255, 255, 0))
+        d.text((x + 6, 8), str(int(wrap(yaw)) if abs(wrap(yaw)) != 180 else 180), fill=(255, 255, 0))
     for pitch in (-60, -30, 0, 30, 60):
         y = (90 - pitch) / 180 * (REVIEW_W // 2)
         d.line((0, y, REVIEW_W, y), fill=(0, 160, 255), width=1)
@@ -117,7 +122,7 @@ def analyze(insv: Path, work: Path) -> dict:
     for i, sec in enumerate(np.linspace(start, end, CANDIDATES)):
         eq = equirect.rotate(frame(insv, float(sec)), level, W, H)
         Image.fromarray(eq).save(work / f'cand-{i}.jpg', quality=92)
-        tick_image(eq).save(work / f'review-{i}.jpg', quality=85)
+        tick_image(eq, wrap(result['poleYaw'] + 180)).save(work / f'review-{i}.jpg', quality=85)
         result['candidates'].append({'time': round(float(sec), 2), 'image': f'cand-{i}.jpg', 'review': f'review-{i}.jpg',
                                      'gravityError': round(error, 3), 'exposure': round(color.exposure(eq), 3)})
     return done()

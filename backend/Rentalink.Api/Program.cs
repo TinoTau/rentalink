@@ -57,6 +57,9 @@ builder.Services.AddSingleton<PanoTool>();
 builder.Services.AddSingleton<TourQueue>();
 builder.Services.AddScoped<TourProcessing>();
 builder.Services.AddHostedService<TourWorker>();
+builder.Services.AddSingleton<Rentalink.Api.Services.Spin.SpinQueue>();
+builder.Services.AddScoped<Rentalink.Api.Services.Spin.SpinProcessing>();
+builder.Services.AddHostedService<Rentalink.Api.Services.Spin.SpinWorker>();
 
 // 登录 Cookie 的加密密钥存到磁盘（服务器上是数据卷），重启、更新后车主不用重新登录。本机不配置就用默认位置。
 if (builder.Configuration["DataProtection:Keys"] is { Length: > 0 } keys)
